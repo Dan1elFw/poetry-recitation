@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#EEF3F1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101819" media="(prefers-color-scheme: dark)">
+<meta name="description" content="一年级上册背诵收获单：按遗忘曲线安排每天背哪几首，遮字背诵、盖印章记录进度。">
+<title>背诵收获单</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<style>
+/* Layout: one centered column (max 880px) sized for a tablet held by a child; big touch targets;
+   the overview mirrors the paper sheet's cell grid, finished cells get a red teacher's seal. */
+:root{
+  --bg:#EEF3F1; --card:#FFFFFF; --ink:#1C2A30; --muted:#5E6F75; --line:#D3DEDB;
+  --brand:#1F6F6B; --brand-ink:#FFFFFF; --brand-soft:#DCEDEA;
+  --seal:#C23A2B; --seal-bg:#FBE9E6; --warn:#9A6408; --warn-bg:#FBF0D9; --mask:#C9D6D3;
+  --kai:"Kaiti SC","STKaiti","KaiTi","LXGW WenKai TC","Songti SC",serif;
+  --ui:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#101819; --card:#182325; --ink:#E6EEEC; --muted:#93A5A6; --line:#2B3A3C;
+  --brand:#4DB3AC; --brand-ink:#08201F; --brand-soft:#1C3534;
+  --seal:#E8604F; --seal-bg:#3A1E1A; --warn:#E0A840; --warn-bg:#3A2E14; --mask:#34474A; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#101819; --card:#182325; --ink:#E6EEEC; --muted:#93A5A6; --line:#2B3A3C;
+  --brand:#4DB3AC; --brand-ink:#08201F; --brand-soft:#1C3534;
+  --seal:#E8604F; --seal-bg:#3A1E1A; --warn:#E0A840; --warn-bg:#3A2E14; --mask:#34474A; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--ui);font-size:18px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 40px}
+#app{max-width:880px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;-webkit-tap-highlight-color:transparent}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+h1,h2,p{margin:0}
+h1{font-family:var(--kai);font-size:32px;font-weight:700;text-wrap:balance}
+h2{font-size:20px;font-weight:700}
+.muted{color:var(--muted)}
+.small{font-size:15px}
+.num{font-variant-numeric:tabular-nums}
+
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tabs{display:flex;gap:8px}
+.tab{min-height:48px;padding:0 20px;border-radius:24px;background:var(--card);border:1.5px solid var(--line);font-weight:600}
+.tab[aria-pressed="true"]{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+
+.panel{background:var(--card);border:1.5px solid var(--line);border-radius:18px;padding:20px;display:flex;flex-direction:column;gap:16px}
+.btn{min-height:60px;padding:0 28px;border-radius:16px;font-size:21px;font-weight:700;background:var(--brand);color:var(--brand-ink)}
+.btn.ghost{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.btn.warn{background:var(--warn-bg);color:var(--warn);border:1.5px solid var(--warn)}
+.btn.sm{min-height:48px;font-size:17px;padding:0 18px;border-radius:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grow{flex:1 1 0;min-width:0}
+.note{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:16px}
+.toast{background:var(--brand-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:600}
+
+/* progress */
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--seal);border-radius:7px}
+.days{display:grid;grid-template-columns:auto repeat(7,1fr);gap:6px;align-items:center}
+.days .wk{font-size:14px;color:var(--muted);padding-right:6px;white-space:nowrap}
+.day{height:36px;border-radius:10px;border:1.5px solid var(--line);display:grid;place-items:center;font-size:15px;color:var(--muted)}
+.day.on{background:var(--brand);border-color:var(--brand);color:var(--brand-ink);font-weight:700}
+.day.miss{border-style:dashed}
+.day.now{outline:3px solid var(--seal);outline-offset:1px;color:var(--ink);font-weight:700}
+.day.now.on{color:var(--brand-ink)}
+
+/* task list */
+.tasks{display:flex;flex-direction:column;gap:10px}
+.task{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left;width:100%}
+.task .tt{font-family:var(--kai);font-size:24px;font-weight:700;flex:1 1 0;min-width:0}
+.chip{font-size:14px;font-weight:700;padding:3px 10px;border-radius:10px;white-space:nowrap;background:var(--line);color:var(--muted)}
+.chip.learn{background:var(--warn-bg);color:var(--warn)}
+.chip.done{background:var(--seal-bg);color:var(--seal)}
+.chip.neu{background:var(--brand-soft);color:var(--brand)}
+
+/* sheet grid */
+.sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cell{position:relative;min-height:104px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;display:flex;flex-direction:column;gap:4px;justify-content:space-between}
+.cell .n{font-size:13px;color:var(--muted)}
+.cell .tt{font-family:var(--kai);font-size:20px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
+.cell.learn{border-color:var(--warn)}
+.cell.done{border-color:var(--seal);background:var(--seal-bg)}
+.seal{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border:2.5px solid var(--seal);border-radius:7px;color:var(--seal);font-family:var(--kai);font-weight:700;font-size:20px;display:grid;place-items:center;transform:rotate(-8deg)}
+
+/* setup */
+.srow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1.5px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .tt{font-family:var(--kai);font-size:23px;font-weight:700}
+.seg{display:flex;gap:6px}
+.seg button{min-height:52px;min-width:76px;padding:0 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+.seg button[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.seg button[data-m="u"][aria-pressed="true"]{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.seg button[data-m="k"][aria-pressed="true"]{background:var(--seal-bg);border-color:var(--seal);color:var(--seal)}
+.dock{position:sticky;bottom:0;background:var(--bg);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1.5px solid var(--line)}
+
+/* poem */
+.poem{font-family:var(--kai);font-size:clamp(26px,4.6vw,38px);line-height:1.9;text-align:center;display:flex;flex-direction:column;align-items:center}
+.poem.long{font-size:clamp(22px,3.4vw,28px);text-align:left;align-items:stretch}
+.poem .ln{cursor:pointer;border-radius:10px;padding:0 8px}
+.poem .ph{font-family:var(--ui);font-size:16px;color:var(--muted);margin-top:12px}
+.poem .ch{display:inline-block}
+.poem[data-mode="hide"] .ln:not(.peek) .ch,
+.poem[data-mode="hint"] .ln:not(.peek) .ch:not(.f){color:transparent;background:radial-gradient(circle closest-side,var(--mask) 86%,transparent 90%)}
+.rate{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rate .btn{padding:0 8px}
+@media (max-width:480px){.rate{grid-template-columns:1fr}.btn{font-size:19px}}
+textarea{width:100%;min-height:200px;font-family:var(--kai);font-size:22px;line-height:1.6;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:110px}
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+// [题目, 作者/备注, 正文, {al: 与第几格相同(0起), ck: 需核对}]
+const P=[
+["金木水火土","识字","一二三四五，\n金木水火土。\n天地分上下，\n日月照今古。"],
+["咏鹅","[唐] 骆宾王 · 园地一","鹅，鹅，鹅，\n曲项向天歌。\n白毛浮绿水，\n红掌拨清波。"],
+["画","园地二","远看山有色，\n近听水无声。\n春去花还在，\n人来鸟不惊。"],
+["日积月累","园地三","一模一样，一心一意，独一无二。\n三头六臂，五颜六色，十全十美。"],
+["悯农（其二）","[唐] 李绅 · 园地四","锄禾日当午，\n汗滴禾下土。\n谁知盘中餐，\n粒粒皆辛苦。"],
+["秋天","课文","天气凉了，树叶黄了，\n一片片叶子从树上落下来。\n天空那么蓝，那么高。\n一群大雁往南飞，\n一会儿排成个“人”字，\n一会儿排成个“一”字。\n啊！秋天来了！",{ck:1}],
+["江南","[汉] 乐府","江南可采莲，\n莲叶何田田。\n鱼戏莲叶间。\n鱼戏莲叶东，\n鱼戏莲叶西，\n鱼戏莲叶南，\n鱼戏莲叶北。"],
+["雪地里的小画家","课文","下雪啦，下雪啦！\n雪地里来了一群小画家。\n小鸡画竹叶，小狗画梅花，\n小鸭画枫叶，小马画月牙。\n不用颜料不用笔，\n几步就成一幅画。\n青蛙为什么没参加？\n他在洞里睡着啦。",{ck:1}],
+["日积月累","园地五","一年之计在于春，\n一日之计在于晨。\n一寸光阴一寸金，\n寸金难买寸光阴。"],
+["对韵歌","识字","云对雨，雪对风。\n花对树，鸟对虫。\n山清对水秀，\n柳绿对桃红。"],
+["升国旗","课文","五星红旗，我们的国旗。\n国歌声中，徐徐升起；\n迎风飘扬，多么美丽。\n向着国旗，我们立正；\n望着国旗，我们敬礼。",{ck:1}],
+["古朗月行","[唐] 李白 · 园地六","小时不识月，\n呼作白玉盘。\n又疑瑶台镜，\n飞在青云端。"],
+["小小的船","课文","弯弯的月儿小小的船，\n小小的船儿两头尖。\n我在小小的船里坐，\n只看见闪闪的星星蓝蓝的天。",{ck:1}],
+["两件宝","课文","人有两件宝，\n双手和大脑。\n双手会做工，\n大脑会思考。\n用手又用脑，\n才能有创造。",{ck:1}],
+["日积月累","园地七",""],
+["比尾巴","课文","谁的尾巴长？\n谁的尾巴短？\n谁的尾巴好像一把伞？\n猴子的尾巴长。\n兔子的尾巴短。\n松鼠的尾巴好像一把伞。\n谁的尾巴弯？\n谁的尾巴扁？\n谁的尾巴最好看？\n公鸡的尾巴弯。\n鸭子的尾巴扁。\n孔雀的尾巴最好看。",{ck:1}],
+["风","[唐] 李峤 · 园地八","解落三秋叶，\n能开二月花。\n过江千尺浪，\n入竹万竿斜。"],
+["江南","[汉] 乐府 · 课外古诗",null,{al:6}],
+["长歌行","[汉] 乐府","青青园中葵，朝露待日晞。\n阳春布德泽，万物生光辉。\n常恐秋节至，焜黄华叶衰。\n百川东到海，何时复西归？\n少壮不努力，老大徒伤悲。"],
+["敕勒歌","[北朝] 民歌","敕勒川，阴山下。\n天似穹庐，笼盖四野。\n天苍苍，野茫茫，\n风吹草低见牛羊。"],
+["咏柳","[唐] 贺知章","碧玉妆成一树高，\n万条垂下绿丝绦。\n不知细叶谁裁出，\n二月春风似剪刀。"],
+["回乡偶书","[唐] 贺知章","少小离家老大回，\n乡音无改鬓毛衰。\n儿童相见不相识，\n笑问客从何处来。"],
+["凉州词（两首）","[唐] 王之涣 / [唐] 王翰","##[唐] 王之涣\n黄河远上白云间，\n一片孤城万仞山。\n羌笛何须怨杨柳，\n春风不度玉门关。\n##[唐] 王翰\n葡萄美酒夜光杯，\n欲饮琵琶马上催。\n醉卧沙场君莫笑，\n古来征战几人回？"],
+["登鹳雀楼","[唐] 王之涣","白日依山尽，\n黄河入海流。\n欲穷千里目，\n更上一层楼。"],
+["春晓","[唐] 孟浩然","春眠不觉晓，\n处处闻啼鸟。\n夜来风雨声，\n花落知多少。"],
+["出塞","[唐] 王昌龄","秦时明月汉时关，\n万里长征人未还。\n但使龙城飞将在，\n不教胡马度阴山。"],
+["芙蓉楼送辛渐","[唐] 王昌龄","寒雨连江夜入吴，\n平明送客楚山孤。\n洛阳亲友如相问，\n一片冰心在玉壶。"],
+["鹿柴","[唐] 王维","空山不见人，\n但闻人语响。\n返景入深林，\n复照青苔上。"],
+["送元二使安西","[唐] 王维","渭城朝雨浥轻尘，\n客舍青青柳色新。\n劝君更尽一杯酒，\n西出阳关无故人。"],
+["九月九日忆山东兄弟","[唐] 王维","独在异乡为异客，\n每逢佳节倍思亲。\n遥知兄弟登高处，\n遍插茱萸少一人。"],
+["静夜思","[唐] 李白","床前明月光，\n疑是地上霜。\n举头望明月，\n低头思故乡。"],
+["望庐山瀑布","[唐] 李白","日照香炉生紫烟，\n遥看瀑布挂前川。\n飞流直下三千尺，\n疑是银河落九天。"],
+["赠汪伦","[唐] 李白","李白乘舟将欲行，\n忽闻岸上踏歌声。\n桃花潭水深千尺，\n不及汪伦送我情。"],
+["黄鹤楼送孟浩然之广陵","[唐] 李白","故人西辞黄鹤楼，\n烟花三月下扬州。\n孤帆远影碧空尽，\n唯见长江天际流。"],
+["早发白帝城","[唐] 李白","朝辞白帝彩云间，\n千里江陵一日还。\n两岸猿声啼不住，\n轻舟已过万重山。"],
+["望天门山","[唐] 李白","天门中断楚江开，\n碧水东流至此回。\n两岸青山相对出，\n孤帆一片日边来。"],
+["别董大","[唐] 高适","千里黄云白日曛，\n北风吹雁雪纷纷。\n莫愁前路无知己，\n天下谁人不识君。"],
+["绝句（两个黄鹂）","[唐] 杜甫","两个黄鹂鸣翠柳，\n一行白鹭上青天。\n窗含西岭千秋雪，\n门泊东吴万里船。"],
+["春夜喜雨","[唐] 杜甫","好雨知时节，当春乃发生。\n随风潜入夜，润物细无声。\n野径云俱黑，江船火独明。\n晓看红湿处，花重锦官城。"],
+["江畔独步寻花","[唐] 杜甫","黄师塔前江水东，\n春光懒困倚微风。\n桃花一簇开无主，\n可爱深红爱浅红。"],
+["绝句（迟日）","[唐] 杜甫","迟日江山丽，\n春风花草香。\n泥融飞燕子，\n沙暖睡鸳鸯。"],
+["枫桥夜泊","[唐] 张继","月落乌啼霜满天，\n江枫渔火对愁眠。\n姑苏城外寒山寺，\n夜半钟声到客船。"],
+["滁州西涧","[唐] 韦应物","独怜幽草涧边生，\n上有黄鹂深树鸣。\n春潮带雨晚来急，\n野渡无人舟自横。"]
+];
+const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIEW_CAP=8;
+const sid=i=>(P[i][3]&&P[i][3].al!=null)?P[i][3].al:i;
+const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
+
+let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{}};
+try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items) S=Object.assign(S,o)}}catch(e){storeOK=false}
+// 旧版里手动加在正文中的朝代已移到作者栏，清掉这些覆盖
+function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
+tidy();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
+
+const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:''};
+
+const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=()=>ds(new Date());
+const pd=s=>new Date(s+'T12:00:00');
+function addD(s,n){const d=pd(s);d.setDate(d.getDate()+n);return ds(d)}
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const cn=s=>{const d=pd(s);return (d.getMonth()+1)+'月'+d.getDate()+'日'};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const getText=i=>{const k=sid(i);return S.custom[k]!=null?S.custom[k]:(P[k][2]||'')};
+function status(i){const it=S.items[sid(i)];if(!it||!it.learned)return 'new';return it.stage>=3?'done':'learn'}
+const LABEL={new:'还没学',learn:'在练习',done:'背会了'};
+
+function begin(){
+  const t=today();let k=0,u=0;S.start=t;
+  base().forEach(i=>{const m=(S.items[i]||{}).m;
+    if(m==='k')S.items[i]={m,learned:true,stage:3,due:addD(t,2+(k++%6))};
+    else if(m==='u')S.items[i]={m,learned:true,stage:1,due:addD(t,u++%3)};
+    else S.items[i]={m:'n',learned:false,stage:0,due:null}});
+  save();
+}
+function queue(){
+  const t=today(),log=S.log[t]||[];
+  const rd=log.filter(e=>e.k==='r').length, nd=log.filter(e=>e.k==='n').length;
+  const due=base().filter(i=>S.items[i].learned&&S.items[i].due<=t)
+    .sort((a,b)=>S.items[a].due<S.items[b].due?-1:S.items[a].due>S.items[b].due?1:a-b);
+  const un=base().filter(i=>!S.items[i].learned);
+  const left=NEW_DAYS-diff(S.start,t);
+  const target=(un.length+nd)?Math.min(3,Math.max(1,Math.ceil((un.length+nd)/Math.max(1,left)))):0;
+  const rcap=Math.max(0,REVIEW_CAP+ui.extra*3-rd), ncap=Math.max(0,target+ui.extra-nd);
+  return {rev:due.slice(0,rcap),neu:un.slice(0,ncap),more:Math.max(0,due.length-rcap),unLeft:un.length,doneToday:log.length};
+}
+function rate(i,r){
+  const t=today(),it=S.items[i];let k,msg;
+  if(!it.learned){k='n';it.learned=true;it.stage=0;it.due=addD(t,1);msg='学会一首新的！明天再考考你。'}
+  else{
+    const wasDue=it.due<=t;k=wasDue?'r':'x';
+    if(r==='good'){
+      if(wasDue){it.stage=Math.min(it.stage+1,5);const n=INT[Math.min(it.stage,4)];it.due=addD(t,n);msg='真棒！'+n+' 天后再考你。'}
+      else msg='真棒！';
+    }else{if(r==='bad')it.stage=0;it.due=addD(t,1);msg='没关系，明天再背一次。'}
+  }
+  (S.log[t]=S.log[t]||[]).push({id:i,r,k});save();return msg;
+}
+
+/* ---------- views ---------- */
+function poemHTML(i,mode){
+  const text=getText(i);
+  if(!text.trim())return '<p class="note">这一篇还没有内容。请对照课本，点下面的“修改内容”把它填进去。</p>';
+  const lines=text.split('\n').filter(l=>l.trim());
+  const long=lines.some(l=>l.replace(/^##/,'').length>16);
+  let h='<div class="poem'+(long?' long':'')+'" data-mode="'+mode+'">';
+  for(const l of lines){
+    if(l.startsWith('##')){h+='<p class="ph">'+esc(l.slice(2))+'</p>';continue}
+    let first=true,s='';
+    for(const ch of l){
+      if(/[一-鿿]/.test(ch)){s+='<span class="ch'+(first?' f':'')+'">'+ch+'</span>';first=false}
+      else{s+=esc(ch);first=true}
+    }
+    h+='<p class="ln" data-act="peek">'+s+'</p>';
+  }
+  return h+'</div>';
+}
+function viewSetup(){
+  const b=base(),marked=b.filter(i=>(S.items[i]||{}).m).length;
+  let h='<div class="top"><h1>背诵收获单</h1><span class="muted">一年级上册 · 43 格</span></div>'+
+    '<div class="panel"><h2>先告诉我，每一篇你现在背得怎么样？</h2>'+
+    '<p class="muted">不用翻书，凭感觉点就行。《江南》在单子上有两格，只用标一次。</p><div>';
+  b.forEach(i=>{const m=(S.items[i]||{}).m;
+    h+='<div class="srow"><div class="grow"><span class="tt">'+esc(P[i][0])+'</span> <span class="muted small">'+esc(P[i][1])+'</span></div><div class="seg">'+
+      [['k','会背'],['u','不熟'],['n','不会']].map(([v,t])=>'<button data-act="mark" data-id="'+i+'" data-m="'+v+'" aria-pressed="'+(m===v)+'">'+t+'</button>').join('')+
+      '</div></div>'});
+  h+='</div></div><div class="dock"><span class="grow num">已经标了 '+marked+' / '+b.length+' 篇'+(marked<b.length?'，没标的算“不会”':'')+'</span>'+
+    '<button class="btn" data-act="begin">排好计划，开始背</button></div>';
+  return h;
+}
+function header(){
+  return '<div class="top"><h1>背诵收获单</h1><div class="tabs">'+
+    [['today','今天'],['all','全部'],['parent','家长']].map(([k,t])=>'<button class="tab" data-act="tab" data-tab="'+k+'" aria-pressed="'+(ui.tab===k&&ui.open==null)+'">'+t+'</button>').join('')+
+    '</div></div>'+(storeOK?'':'<p class="note">这台设备现在不能保存进度，关掉页面后记录会丢。请换一个浏览器，或关闭无痕模式。</p>');
+}
+function viewToday(){
+  const t=today(),idx=diff(S.start,t),q=queue();
+  const done=P.filter((_,i)=>status(i)==='done').length;
+  let h='<div class="panel"><div class="row"><h2 class="grow">'+(idx<TOTAL_DAYS?'第 <span class="num">'+(idx+1)+'</span> 天，共 28 天':'已经是第 <span class="num">'+(idx+1)+'</span> 天了，把剩下的背完吧')+'</h2>'+
+    '<span class="muted small">目标：'+cn(addD(S.start,TOTAL_DAYS-1))+' 全部背会</span></div>'+
+    '<div class="row"><div class="bar grow"><i style="width:'+(done/P.length*100)+'%"></i></div><b class="num">背会 '+done+' / '+P.length+'</b></div><div class="days">';
+  for(let w=0;w<4;w++){h+='<span class="wk">第'+(w+1)+'周</span>';
+    for(let d=0;d<7;d++){const n=w*7+d,dt=addD(S.start,n),on=(S.log[dt]||[]).length>0;
+      h+='<span class="day num'+(on?' on':'')+(dt===t?' now':'')+(!on&&dt<t?' miss':'')+'">'+(n+1)+'</span>'}}
+  h+='</div><p class="muted small">背过的那天会涂上颜色。哪天没背也没关系，计划会自己往后排。</p></div>';
+
+  const list=[...q.rev.map(i=>[i,'复习']),...q.neu.map(i=>[i,'新学'])];
+  h+='<div class="panel">';
+  if(ui.toast)h+='<p class="toast">'+esc(ui.toast)+'</p>';
+  if(list.length){
+    h+='<div class="row"><h2 class="grow">今天要背 <span class="num">'+list.length+'</span> 首</h2>'+(q.doneToday?'<span class="muted small">今天已经背了 '+q.doneToday+' 首</span>':'')+'</div><div class="tasks">'+
+      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span><span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span></button>').join('')+
+      '</div><button class="btn" data-act="open" data-q="1" data-id="'+list[0][0]+'">开始背</button>';
+    if(q.more)h+='<p class="muted small">还有 '+q.more+' 首排在后面，明天再复习。</p>';
+  }else{
+    h+='<h2>'+(q.doneToday?'今天的任务完成了！':'今天没有要背的')+'</h2><p class="muted">'+(q.doneToday?'今天背了 '+q.doneToday+' 首。':'')+(q.more||q.unLeft?'还想背的话，可以再加几首。':'也可以去“全部”里挑一首练一练。')+'</p>';
+    if(q.more||q.unLeft)h+='<button class="btn ghost" data-act="extra">再多背几首</button>';
+  }
+  return h+'</div>';
+}
+function viewAll(){
+  const c={new:0,learn:0,done:0};P.forEach((_,i)=>c[status(i)]++);
+  return '<div class="panel"><div class="row"><h2 class="grow">全部 43 格</h2><span class="chip done">背会了 '+c.done+'</span><span class="chip learn">在练习 '+c.learn+'</span><span class="chip">还没学 '+c.new+'</span></div>'+
+    '<p class="muted small">点任意一格，可以随时拿出来背。</p><div class="sheet">'+
+    P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span><span class="chip '+s+'" style="align-self:flex-start">'+LABEL[s]+'</span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
+    '</div></div>';
+}
+function viewParent(){
+  let h='<div class="panel"><h2>计划是怎么排的</h2><p>从 '+cn(S.start)+' 开始。前 3 周每天学 1–3 首新的，第 4 周只复习。每首学完后会在 1、2、4、7 天后再考，连续背出来 3 次才算“背会了”。中断几天不要紧，没背的会自动顺延，每天最多复习 '+REVIEW_CAP+' 首。</p>'+
+    '<p class="muted small">三个“日积月累”没有内容，几篇课文的文字也可能和你们的课本版本不同。打开那一篇，点“修改内容”就能改。</p></div>'+
+    '<div class="panel"><h2>备份</h2><p class="muted small">进度只存在这台平板的这个浏览器里。清除浏览器数据或换设备前，先复制下面的备份码存好。</p>'+
+    '<textarea class="code" id="backup-out" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sm ghost" data-act="copy">复制备份码</button></div>'+
+    '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
+    '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录，回到第一步重新标记。</p><div class="row">'+
+    (ui.confirmReset?'<button class="btn sm warn" data-act="reset2">确定清空</button><button class="btn sm ghost" data-act="reset0">不清了</button>':'<button class="btn sm ghost" data-act="reset1">清空记录</button>')+'</div></div>';
+  return h;
+}
+function viewPractice(){
+  const i=ui.open,p=P[i],it=S.items[i],s=status(i),isNew=!it.learned;
+  let h='<div class="row"><button class="btn sm ghost" data-act="back">← 返回</button><span class="chip '+(isNew?'neu':s)+'">'+(isNew?'新学':LABEL[s])+'</span></div><div class="panel">'+
+    '<div style="text-align:center"><h1>'+esc(p[0])+'</h1><p class="muted">'+esc(p[1])+'</p></div>';
+  if(ui.editing){
+    h+='<textarea id="edit-text">'+esc(getText(i))+'</textarea><p class="muted small">一句一行。</p><div class="row"><button class="btn sm" data-act="saveEdit">保存</button><button class="btn sm ghost" data-act="cancelEdit">不改了</button></div></div>';
+    return h;
+  }
+  h+='<div class="seg" style="justify-content:center">'+[['full','看全文'],['hint','看提示'],['hide','全遮住']].map(([m,t])=>'<button data-act="mode" data-mode="'+m+'" aria-pressed="'+(ui.mode===m)+'">'+t+'</button>').join('')+'</div>'+
+    poemHTML(i,ui.mode)+
+    (ui.mode!=='full'?'<p class="muted small" style="text-align:center">想不起来时，点一下那一句可以偷看。</p>':'')+
+    (p[3]&&p[3].ck&&S.custom[i]==null?'<p class="muted small" style="text-align:center">这篇课文请和课本对一下，不一样的话点“修改内容”。</p>':'')+
+    '</div><div class="panel"><h2>'+(isNew?'多读几遍，再遮起来背一背。背得怎么样？':'大声背一遍。背得怎么样？')+'</h2><div class="rate">'+
+    '<button class="btn" data-act="rate" data-r="good">背出来了</button><button class="btn warn" data-act="rate" data-r="ok">有点卡</button><button class="btn ghost" data-act="rate" data-r="bad">没背出来</button></div></div>'+
+    '<div class="row"><button class="btn sm ghost" data-act="edit">修改内容</button></div>';
+  return h;
+}
+function render(){
+  const app=document.getElementById('app');
+  if(!S.start){app.innerHTML=viewSetup();return}
+  app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='parent'?viewParent():viewToday());
+}
+function openItem(i,fromQueue){ui.open=i;ui.fromQueue=fromQueue;ui.editing=false;ui.toast='';ui.mode=S.items[i].learned?'hide':'full';render();window.scrollTo(0,0)}
+
+document.getElementById('app').addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const a=el.dataset.act,id=el.dataset.id!=null?+el.dataset.id:null;
+  if(a==='peek'){el.classList.toggle('peek');return}
+  if(a==='mark'){const cur=(S.items[id]||{}).m;S.items[id]={m:cur===el.dataset.m?undefined:el.dataset.m};save();
+    el.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===el&&cur!==el.dataset.m));
+    const n=base().filter(i=>(S.items[i]||{}).m).length,b=base().length;
+    document.querySelector('.dock .grow').textContent='已经标了 '+n+' / '+b+' 篇'+(n<b?'，没标的算“不会”':'');return}
+  if(a==='begin'){begin();ui.tab='today'}
+  else if(a==='tab'){ui.tab=el.dataset.tab;ui.open=null;ui.toast='';ui.msg='';ui.confirmReset=false}
+  else if(a==='open'){openItem(id,!!el.dataset.q);return}
+  else if(a==='back'){ui.open=null}
+  else if(a==='mode'){ui.mode=el.dataset.mode}
+  else if(a==='edit'){ui.editing=true}
+  else if(a==='cancelEdit'){ui.editing=false}
+  else if(a==='saveEdit'){const v=document.getElementById('edit-text').value.trim();if(v&&v!==(P[ui.open][2]||''))S.custom[ui.open]=v;else delete S.custom[ui.open];save();ui.editing=false}
+  else if(a==='rate'){const msg=rate(ui.open,el.dataset.r);
+    if(ui.fromQueue){const q=queue(),nx=[...q.rev,...q.neu][0];if(nx!=null){openItem(nx,true);return}ui.tab='today'}
+    ui.open=null;ui.toast=msg;window.scrollTo(0,0)}
+  else if(a==='extra'){ui.extra++;ui.toast=''}
+  else if(a==='copy'){
+    const text=document.getElementById('backup-out').value;
+    const sel=()=>{const ta=document.getElementById('backup-out');ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(_){}};
+    const finish=ok=>{ui.msg=ok?'已复制':'没能自动复制。备份码已全部选中，请长按它，选“拷贝/复制”。';render();if(!ok)sel()};
+    let ok=false;sel();try{ok=document.execCommand('copy')}catch(_){}
+    if(ok||!(navigator.clipboard&&navigator.clipboard.writeText))finish(ok);
+    else navigator.clipboard.writeText(text).then(()=>finish(true),()=>finish(false));
+    return}
+  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=Object.assign({v:1,start:null,items:{},log:{},custom:{}},o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
+  else if(a==='reset1'){ui.confirmReset=true}
+  else if(a==='reset0'){ui.confirmReset=false}
+  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{}};save();ui.confirmReset=false;ui.open=null;ui.tab='today'}
+  render();
+});
+render();
+</script>
+</body>
+</html>
