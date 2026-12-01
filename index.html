@@ -14,7 +14,7 @@
 :root{
   --bg:#EEF3F1; --card:#FFFFFF; --ink:#1C2A30; --muted:#5E6F75; --line:#D3DEDB;
   --brand:#1F6F6B; --brand-ink:#FFFFFF; --brand-soft:#DCEDEA;
-  --seal:#C23A2B; --seal-bg:#FBE9E6; --warn:#9A6408; --warn-bg:#FBF0D9; --mask:#C9D6D3;
+  --seal:#C23A2B; --seal-bg:#FBE9E6; --warn:#9A6408; --warn-bg:#FBF0D9; --mask:#C9D6D3; --book1:#C8473A; --book2:#2F7FB8;
   --kai:"Kaiti SC","STKaiti","KaiTi","LXGW WenKai TC","Songti SC",serif;
   --ui:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
 }
@@ -97,17 +97,31 @@ h2{font-size:20px;font-weight:700}
 .dock{position:sticky;bottom:0;background:var(--bg);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;flex-wrap:wrap;border-top:1.5px solid var(--line)}
 
 /* poem */
-.poem{font-family:var(--kai);font-size:clamp(26px,4.6vw,38px);line-height:1.9;text-align:center;display:flex;flex-direction:column;align-items:center}
+.poem{font-family:var(--kai);font-size:clamp(26px,4.6vw,38px);line-height:2.15;text-align:center;display:flex;flex-direction:column;align-items:center}
 .poem.long{font-size:clamp(22px,3.4vw,28px);text-align:left;align-items:stretch}
 .poem .ln{cursor:pointer;border-radius:10px;padding:0 8px}
 .poem .ph{font-family:var(--ui);font-size:16px;color:var(--muted);margin-top:12px}
 .poem .ch{display:inline-block}
+rt{font-family:var(--ui);font-size:.4em;font-weight:400;opacity:.85;letter-spacing:0;user-select:none;-webkit-user-select:none}
 .poem[data-mode="hide"] .ln:not(.peek) .ch,
 .poem[data-mode="hint"] .ln:not(.peek) .ch:not(.f){color:transparent;background:radial-gradient(circle closest-side,var(--mask) 86%,transparent 90%)}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .rate .btn{padding:0 8px}
 @media (max-width:480px){.rate{grid-template-columns:1fr}.btn{font-size:19px}}
+.how{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
 textarea{width:100%;min-height:200px;font-family:var(--kai);font-size:22px;line-height:1.6;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.book{display:flex;align-items:center;gap:14px;min-height:96px;padding:12px 16px;border-radius:16px;border:2.5px solid var(--line);background:var(--bg);text-align:left}
+.book b{display:block;font-size:22px}
+.book .bk{width:48px;height:60px;flex:none}
+.book .cv{fill:var(--bc)} .book .sp{fill:var(--ink);opacity:.28} .book .lb{fill:var(--card)} .book .pg{stroke:var(--card);stroke-width:2.5;stroke-linecap:round;opacity:.7;fill:none}
+.book.b1{--bc:var(--book1)} .book.b2{--bc:var(--book2)}
+.book .tick{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:20px;border:2.5px solid var(--line);color:transparent;flex:none}
+.book[aria-pressed="true"]{border-color:var(--bc);background:var(--card)}
+.book[aria-pressed="true"] .tick{background:var(--bc);border-color:var(--bc);color:#fff}
+input.page{width:92px;min-height:52px;font:inherit;font-size:22px;font-weight:700;text-align:center;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input.page:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+textarea.note-box{font-family:var(--ui);font-size:19px;min-height:120px}
 textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:110px}
 </style>
 </head>
@@ -162,11 +176,61 @@ const P=[
 ["枫桥夜泊","[唐] 张继","月落乌啼霜满天，\n江枫渔火对愁眠。\n姑苏城外寒山寺，\n夜半钟声到客船。"],
 ["滁州西涧","[唐] 韦应物","独怜幽草涧边生，\n上有黄鹂深树鸣。\n春潮带雨晚来急，\n野渡无人舟自横。"]
 ];
+// 注音：正文里每个字只在第一次出现时标注。格式 "字:拼音 字:拼音"
+const PY={
+1:"曲:qū 项:xiàng 拨:bō",
+2:"还:hái 惊:jīng",
+3:"独:dú 臂:bì",
+4:"锄:chú 禾:hé 当:dāng 餐:cān 皆:jiē",
+5:"凉:liáng 雁:yàn",
+6:"莲:lián 戏:xì 间:jiān",
+7:"梅:méi 枫:fēng 颜:yán 幅:fú 蛙:wā 为:wèi 参:cān 着:zháo",
+8:"计:jì 晨:chén 寸:cùn 难:nán",
+9:"秀:xiù 柳:liǔ",
+10:"徐:xú 飘:piāo 正:zhèng 敬:jìng",
+11:"识:shí 作:zuò 疑:yí 瑶:yáo 镜:jìng 端:duān",
+12:"尖:jiān 只:zhǐ",
+13:"脑:nǎo 创:chuàng",
+15:"尾:wěi 伞:sǎn 猴:hóu 松:sōng 鼠:shǔ 扁:biǎn 孔:kǒng 雀:què",
+16:"解:jiě 竿:gān 斜:xié",
+18:"葵:kuí 朝:zhāo 晞:xī 泽:zé 焜:kūn 华:huā 衰:shuāi 徒:tú",
+19:"敕:chì 勒:lè 穹:qióng 庐:lú 笼:lǒng 野:yě 苍:cāng 茫:máng 见:xiàn",
+20:"碧:bì 妆:zhuāng 绦:tāo 裁:cái 似:sì 剪:jiǎn",
+21:"鬓:bìn 衰:shuāi 识:shí",
+22:"间:jiān 仞:rèn 羌:qiāng 笛:dí 须:xū 怨:yuàn 度:dù 葡:pú 萄:tao 琵:pí 琶:pa 催:cuī 醉:zuì 卧:wò 征:zhēng",
+23:"依:yī 尽:jìn 欲:yù 穷:qióng 更:gèng",
+24:"眠:mián 晓:xiǎo 闻:wén 啼:tí",
+25:"秦:qín 还:huán 但:dàn 将:jiàng 度:dù",
+26:"吴:wú 楚:chǔ 孤:gū 洛:luò 壶:hú",
+27:"但:dàn 景:yǐng 复:fù 苔:tái",
+28:"渭:wèi 朝:zhāo 浥:yì 尘:chén 舍:shè 劝:quàn 更:gèng 尽:jìn",
+29:"为:wéi 逢:féng 倍:bèi 遥:yáo 遍:biàn 插:chā 茱:zhū 萸:yú",
+30:"疑:yí 霜:shuāng 举:jǔ",
+31:"炉:lú 紫:zǐ 遥:yáo 瀑:pù 川:chuān 疑:yí",
+32:"乘:chéng 舟:zhōu 将:jiāng 欲:yù 踏:tà 潭:tán",
+33:"辞:cí 帆:fān 碧:bì 尽:jìn 唯:wéi 际:jì",
+34:"朝:zhāo 辞:cí 陵:líng 还:huán 猿:yuán 啼:tí 舟:zhōu 重:chóng",
+35:"断:duàn 楚:chǔ 相:xiāng 帆:fān",
+36:"曛:xūn 雁:yàn 纷:fēn 莫:mò 愁:chóu 识:shí 君:jūn",
+37:"鹂:lí 鸣:míng 翠:cuì 行:háng 鹭:lù 含:hán 岭:lǐng 泊:bó 吴:wú",
+38:"乃:nǎi 潜:qián 润:rùn 径:jìng 俱:jù 晓:xiǎo 湿:shī 重:zhòng 锦:jǐn",
+39:"塔:tǎ 懒:lǎn 困:kùn 倚:yǐ 簇:cù",
+40:"迟:chí 融:róng 燕:yàn 暖:nuǎn 鸳:yuān 鸯:yāng",
+41:"啼:tí 霜:shuāng 渔:yú 愁:chóu 眠:mián 姑:gū 苏:sū 寺:sì",
+42:"怜:lián 幽:yōu 涧:jiàn 鹂:lí 潮:cháo 渡:dù 横:héng"
+};
+// 题目里的注音
+const PYT={1:"咏:yǒng",4:"悯:mǐn",9:"韵:yùn",11:"朗:lǎng 行:xíng",19:"敕:chì 勒:lè",20:"咏:yǒng",21:"偶:ǒu",23:"鹳:guàn 雀:què",25:"塞:sài",
+26:"芙:fú 蓉:róng 渐:jiàn",27:"鹿:lù 柴:zhài",29:"忆:yì",31:"庐:lú 瀑:pù",32:"赠:zèng 汪:wāng 伦:lún",33:"鹤:hè 孟:mèng 陵:líng",36:"董:dǒng",
+39:"畔:pàn",41:"枫:fēng 泊:bó",42:"滁:chú 涧:jiàn"};
+const pyMap=s=>{const m={};(s||'').split(' ').forEach(x=>{const [c,p]=x.split(':');if(p)m[c]=p});return m};
+const ruby=(c,p)=>'<ruby>'+c+'<rt>'+esc(p)+'</rt></ruby>';
+const titleHTML=i=>{const m=pyMap(PYT[i]);return [...P[i][0]].map(c=>m[c]?ruby(c,m[c]):esc(c)).join('')};
 const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIEW_CAP=8;
 const sid=i=>(P[i][3]&&P[i][3].al!=null)?P[i][3].al:i;
 const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
 
-let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{}};
+let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};
 try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items) S=Object.assign(S,o)}}catch(e){storeOK=false}
 // 旧版里手动加在正文中的朝代已移到作者栏，清掉这些覆盖
 function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
@@ -185,6 +249,12 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 const getText=i=>{const k=sid(i);return S.custom[k]!=null?S.custom[k]:(P[k][2]||'')};
 function status(i){const it=S.items[sid(i)];if(!it||!it.learned)return 'new';return it.stage>=3?'done':'learn'}
+const locText=i=>{const l=S.loc[sid(i)];if(!l||(!l.b&&!l.p))return '';return (l.b?BOOK_NAME[l.b]:'')+(l.p?(l.b?' ':'')+'第 '+l.p+' 页':'')};
+const noteOf=i=>S.notes[sid(i)]||'';
+const BOOKS=[['课本','语文课本','学校发的语文书','b1'],['课外','课外书','自己的古诗书','b2']];
+const BOOK_NAME={'课本':'语文课本','课外':'课外书'};
+const BOOK_SVG='<svg class="bk" viewBox="0 0 48 60" aria-hidden="true"><rect class="cv" x="4" y="3" width="40" height="54" rx="5"/><rect class="sp" x="4" y="3" width="9" height="54" rx="4"/><rect class="lb" x="19" y="13" width="19" height="12" rx="2"/><path class="pg" d="M19 34h19M19 41h19M19 48h12"/></svg>';
+const locSay=i=>{const l=S.loc[sid(i)]||{};if(!l.b&&!l.p)return '还没有标记。点一本书，再填上页码。';return '已记下：'+(l.b?'在'+BOOK_NAME[l.b]:'')+(l.p?(l.b?'，':'在')+'第 '+l.p+' 页':'，页码还没填')+'。'};
 const LABEL={new:'还没学',learn:'在练习',done:'背会了'};
 
 function begin(){
@@ -225,12 +295,16 @@ function poemHTML(i,mode){
   if(!text.trim())return '<p class="note">这一篇还没有内容。请对照课本，点下面的“修改内容”把它填进去。</p>';
   const lines=text.split('\n').filter(l=>l.trim());
   const long=lines.some(l=>l.replace(/^##/,'').length>16);
+  const py=pyMap(PY[sid(i)]),used={};
   let h='<div class="poem'+(long?' long':'')+'" data-mode="'+mode+'">';
   for(const l of lines){
     if(l.startsWith('##')){h+='<p class="ph">'+esc(l.slice(2))+'</p>';continue}
-    let first=true,s='';
-    for(const ch of l){
-      if(/[一-鿿]/.test(ch)){s+='<span class="ch'+(first?' f':'')+'">'+ch+'</span>';first=false}
+    let first=true,s='';const cs=[...l];
+    for(let j=0;j<cs.length;j++){const ch=cs[j];
+      if(/[一-鿿]/.test(ch)){let r='';
+        if(cs[j+1]==='{'){const e=cs.indexOf('}',j+2);if(e>0){r=cs.slice(j+2,e).join('');j=e}}
+        else if(py[ch]&&!used[ch]){r=py[ch];used[ch]=1}
+        s+='<span class="ch'+(first?' f':'')+'">'+(r?ruby(ch,r):ch)+'</span>';first=false}
       else{s+=esc(ch);first=true}
     }
     h+='<p class="ln" data-act="peek">'+s+'</p>';
@@ -271,7 +345,7 @@ function viewToday(){
   if(ui.toast)h+='<p class="toast">'+esc(ui.toast)+'</p>';
   if(list.length){
     h+='<div class="row"><h2 class="grow">今天要背 <span class="num">'+list.length+'</span> 首</h2>'+(q.doneToday?'<span class="muted small">今天已经背了 '+q.doneToday+' 首</span>':'')+'</div><div class="tasks">'+
-      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span><span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span></button>').join('')+
+      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span>'+(locText(i)?'<span class="muted small num">'+esc(locText(i))+'</span>':'')+(noteOf(i)?'<span class="chip" title="有备注">备注</span>':'')+'<span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span></button>').join('')+
       '</div><button class="btn" data-act="open" data-q="1" data-id="'+list[0][0]+'">开始背</button>';
     if(q.more)h+='<p class="muted small">还有 '+q.more+' 首排在后面，明天再复习。</p>';
   }else{
@@ -284,12 +358,23 @@ function viewAll(){
   const c={new:0,learn:0,done:0};P.forEach((_,i)=>c[status(i)]++);
   return '<div class="panel"><div class="row"><h2 class="grow">全部 43 格</h2><span class="chip done">背会了 '+c.done+'</span><span class="chip learn">在练习 '+c.learn+'</span><span class="chip">还没学 '+c.new+'</span></div>'+
     '<p class="muted small">点任意一格，可以随时拿出来背。</p><div class="sheet">'+
-    P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span><span class="chip '+s+'" style="align-self:flex-start">'+LABEL[s]+'</span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
+    P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span>'+(locText(i)?'<span class="n num">'+esc(locText(i))+'</span>':'')+'<span class="row" style="gap:6px"><span class="chip '+s+'">'+LABEL[s]+'</span>'+(noteOf(i)?'<span class="chip">备注</span>':'')+'</span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
     '</div></div>';
 }
 function viewParent(){
-  let h='<div class="panel"><h2>计划是怎么排的</h2><p>从 '+cn(S.start)+' 开始。前 3 周每天学 1–3 首新的，第 4 周只复习。每首学完后会在 1、2、4、7 天后再考，连续背出来 3 次才算“背会了”。中断几天不要紧，没背的会自动顺延，每天最多复习 '+REVIEW_CAP+' 首。</p>'+
-    '<p class="muted small">三个“日积月累”没有内容，几篇课文的文字也可能和你们的课本版本不同。打开那一篇，点“修改内容”就能改。</p></div>'+
+  let h='<div class="panel"><h2>计划是怎么排的</h2><ul class="how">'+
+    '<li>共 4 周。前 3 周每天学 1–3 首新的，第 4 周只复习、查漏补缺。</li>'+
+    '<li>每首学完后，会在 1、2、4、7 天后再考；到了复习日连续背出来 3 次，才算“背会了”。</li>'+
+    '<li>中断几天不要紧，没背的会自动顺延，每天最多复习 '+REVIEW_CAP+' 首，不会堆积。</li>'+
+    '<li>摸底时标“会背”的，头一周会抽查一次；标“不熟”的，背出来 2 次就算背会。</li></ul></div>'+
+    '<div class="panel"><h2>怎么修改内容、加注音、记页码</h2><p class="muted small">先在“全部”里点开那一篇，页面最下面有这些操作。</p><ul class="how">'+
+    '<li><b>改正文</b>：点“修改内容”，一句一行，改完点“保存”。课文和“日积月累”可能与你们的课本不同，请对照课本改。</li>'+
+    '<li><b>加注音</b>：在“修改内容”里，给想注音的字后面写 {拼音}，例如 曲{qū}项向天歌。系统已给常见难读字标了注音，同一个字在一篇里只标第一次。</li>'+
+    '<li><b>去掉注音</b>：把字后面的 {拼音} 删掉即可。</li>'+
+    '<li><b>恢复原文</b>：在“修改内容”里把文字全部清空后保存，就变回内置的原文。</li>'+
+    '<li><b>记页码</b>：点“语文课本”或“课外书”，再填页码，之后在今天、全部和背诵页都能看到。</li>'+
+    '<li><b>写备注</b>：每篇背诵页底部有“备注”框，随手记容易错的字、老师讲的意思等，自动保存，总览里有备注的会带“备注”标签。</li>'+
+    '<li><b>背诵时</b>：“看提示”只露出每句首字，“全遮住”什么都不显示；想不起来时点那一句可以偷看。</li></ul></div>'+
     '<div class="panel"><h2>备份</h2><p class="muted small">进度只存在这台平板的这个浏览器里。清除浏览器数据或换设备前，先复制下面的备份码存好。</p>'+
     '<textarea class="code" id="backup-out" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sm ghost" data-act="copy">复制备份码</button></div>'+
     '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
@@ -298,11 +383,11 @@ function viewParent(){
   return h;
 }
 function viewPractice(){
-  const i=ui.open,p=P[i],it=S.items[i],s=status(i),isNew=!it.learned;
+  const i=ui.open,p=P[i],it=S.items[i],s=status(i),isNew=!it.learned,loc=S.loc[i]||{};
   let h='<div class="row"><button class="btn sm ghost" data-act="back">← 返回</button><span class="chip '+(isNew?'neu':s)+'">'+(isNew?'新学':LABEL[s])+'</span></div><div class="panel">'+
-    '<div style="text-align:center"><h1>'+esc(p[0])+'</h1><p class="muted">'+esc(p[1])+'</p></div>';
+    '<div style="text-align:center"><h1>'+titleHTML(i)+'</h1><p class="muted">'+esc(p[1])+'</p>'+(locText(i)?'<p class="small num" style="color:var(--brand);font-weight:700">'+esc(locText(i))+'</p>':'')+'</div>';
   if(ui.editing){
-    h+='<textarea id="edit-text">'+esc(getText(i))+'</textarea><p class="muted small">一句一行。</p><div class="row"><button class="btn sm" data-act="saveEdit">保存</button><button class="btn sm ghost" data-act="cancelEdit">不改了</button></div></div>';
+    h+='<textarea id="edit-text">'+esc(getText(i))+'</textarea><p class="muted small">一句一行。想给某个字加注音，在它后面写 {拼音}，例如：曲{qū}项向天歌。</p><div class="row"><button class="btn sm" data-act="saveEdit">保存</button><button class="btn sm ghost" data-act="cancelEdit">不改了</button></div></div>';
     return h;
   }
   h+='<div class="seg" style="justify-content:center">'+[['full','看全文'],['hint','看提示'],['hide','全遮住']].map(([m,t])=>'<button data-act="mode" data-mode="'+m+'" aria-pressed="'+(ui.mode===m)+'">'+t+'</button>').join('')+'</div>'+
@@ -311,6 +396,12 @@ function viewPractice(){
     (p[3]&&p[3].ck&&S.custom[i]==null?'<p class="muted small" style="text-align:center">这篇课文请和课本对一下，不一样的话点“修改内容”。</p>':'')+
     '</div><div class="panel"><h2>'+(isNew?'多读几遍，再遮起来背一背。背得怎么样？':'大声背一遍。背得怎么样？')+'</h2><div class="rate">'+
     '<button class="btn" data-act="rate" data-r="good">背出来了</button><button class="btn warn" data-act="rate" data-r="ok">有点卡</button><button class="btn ghost" data-act="rate" data-r="bad">没背出来</button></div></div>'+
+    '<div class="panel"><h2>这一篇在哪本书里？</h2><div class="books">'+
+    BOOKS.map(([b,name,sub,cls])=>'<button class="book '+cls+'" data-act="book" data-b="'+b+'" aria-pressed="'+(loc.b===b)+'">'+BOOK_SVG+'<span class="grow"><b>'+name+'</b><span class="muted small">'+sub+'</span></span><span class="tick" aria-hidden="true">✓</span></button>').join('')+
+    '</div><label class="row" for="loc-page" style="gap:10px"><b>翻到第</b><input id="loc-page" class="page num" type="text" inputmode="numeric" maxlength="4" placeholder="？" value="'+esc(loc.p||'')+'"><b>页</b></label>'+
+    '<p class="muted small" id="loc-say">'+esc(locSay(i))+'</p></div>'+
+    '<div class="panel"><div class="row"><h2 class="grow">备注</h2><span class="muted small" id="note-state">'+(noteOf(i)?'已保存':'')+'</span></div>'+
+    '<textarea id="note-text" class="note-box" placeholder="想记点什么就写在这里，比如容易错的字、老师讲的意思、哪一句总是忘。">'+esc(noteOf(i))+'</textarea></div>'+
     '<div class="row"><button class="btn sm ghost" data-act="edit">修改内容</button></div>';
   return h;
 }
@@ -334,6 +425,7 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(a==='open'){openItem(id,!!el.dataset.q);return}
   else if(a==='back'){ui.open=null}
   else if(a==='mode'){ui.mode=el.dataset.mode}
+  else if(a==='book'){const l=S.loc[ui.open]=S.loc[ui.open]||{};l.b=l.b===el.dataset.b?'':el.dataset.b;save()}
   else if(a==='edit'){ui.editing=true}
   else if(a==='cancelEdit'){ui.editing=false}
   else if(a==='saveEdit'){const v=document.getElementById('edit-text').value.trim();if(v&&v!==(P[ui.open][2]||''))S.custom[ui.open]=v;else delete S.custom[ui.open];save();ui.editing=false}
@@ -349,12 +441,23 @@ document.getElementById('app').addEventListener('click',e=>{
     if(ok||!(navigator.clipboard&&navigator.clipboard.writeText))finish(ok);
     else navigator.clipboard.writeText(text).then(()=>finish(true),()=>finish(false));
     return}
-  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=Object.assign({v:1,start:null,items:{},log:{},custom:{}},o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
+  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}},o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
   else if(a==='reset1'){ui.confirmReset=true}
   else if(a==='reset0'){ui.confirmReset=false}
-  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{}};save();ui.confirmReset=false;ui.open=null;ui.tab='today'}
+  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};save();ui.confirmReset=false;ui.open=null;ui.tab='today'}
   render();
 });
+document.getElementById('app').addEventListener('input',e=>{
+  if(e.target.id==='note-text'&&ui.open!=null){
+    const v=e.target.value,k=sid(ui.open);if(v.trim())S.notes[k]=v;else delete S.notes[k];save();
+    const st=document.getElementById('note-state');if(st)st.textContent=v.trim()?'已保存':'';return}
+  if(e.target.id!=='loc-page'||ui.open==null)return;
+  const v=e.target.value.replace(/\D/g,'');if(v!==e.target.value)e.target.value=v;
+  (S.loc[ui.open]=S.loc[ui.open]||{}).p=v;save();
+  const say=document.getElementById('loc-say');if(say)say.textContent=locSay(ui.open);
+});
+if(!S.loc)S.loc={};
+if(!S.notes)S.notes={};
 render();
 </script>
 </body>
