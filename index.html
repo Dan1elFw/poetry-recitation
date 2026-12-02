@@ -84,7 +84,8 @@ h2{font-size:20px;font-weight:700}
 
 /* task list */
 .tasks{display:flex;flex-direction:column;gap:10px}
-.task{display:flex;align-items:center;gap:14px;min-height:64px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left;width:100%}
+.task{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;min-height:64px;padding:10px 16px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);text-align:left;width:100%}
+.task .nt{flex-basis:100%;font-size:15px;line-height:1.45;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:5px 9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .task .tt{font-family:var(--kai);font-size:24px;font-weight:700;flex:1 1 0;min-width:0}
 .chip{font-size:14px;font-weight:700;padding:3px 10px;border-radius:10px;white-space:nowrap;background:var(--line);color:var(--muted)}
 .chip.learn{background:var(--warn-bg);color:var(--warn)}
@@ -95,6 +96,7 @@ h2{font-size:20px;font-weight:700}
 .sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .cell{position:relative;min-height:104px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);text-align:left;display:flex;flex-direction:column;gap:4px;justify-content:space-between}
 .cell .n{font-size:13px;color:var(--muted)}
+.cell .nt{font-size:13px;line-height:1.4;color:var(--warn);background:var(--warn-bg);border-radius:8px;padding:3px 7px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
 .cell .tt{font-family:var(--kai);font-size:20px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .cell.learn{border-color:var(--warn)}
 .cell.done{border-color:var(--seal);background:var(--seal-bg)}
@@ -364,7 +366,7 @@ function viewToday(){
   if(ui.toast)h+='<p class="toast">'+esc(ui.toast)+'</p>';
   if(list.length){
     h+='<div class="row"><h2 class="grow">今天要背 <span class="num">'+list.length+'</span> 首</h2>'+(q.doneToday?'<span class="muted small">今天已经背了 '+q.doneToday+' 首</span>':'')+'</div><div class="tasks">'+
-      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span>'+(locText(i)?'<span class="muted small num">'+esc(locText(i))+'</span>':'')+(noteOf(i)?'<span class="chip" title="有备注">备注</span>':'')+'<span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span></button>').join('')+
+      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span>'+(locText(i)?'<span class="muted small num">'+esc(locText(i))+'</span>':'')+'<span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span>'+(noteOf(i)?'<span class="nt">备注：'+esc(noteOf(i))+'</span>':'')+'</button>').join('')+
       '</div><button class="btn" data-act="open" data-q="1" data-id="'+list[0][0]+'">开始背</button>';
     if(q.more)h+='<p class="muted small">还有 '+q.more+' 首排在后面，明天再复习。</p>';
   }else{
@@ -377,7 +379,7 @@ function viewAll(){
   const c={new:0,learn:0,done:0};P.forEach((_,i)=>c[status(i)]++);
   return '<div class="panel"><div class="row"><h2 class="grow">全部 43 格</h2><span class="chip done">背会了 '+c.done+'</span><span class="chip learn">在练习 '+c.learn+'</span><span class="chip">还没学 '+c.new+'</span></div>'+
     '<p class="muted small">点任意一格，可以随时拿出来背。</p><div class="sheet">'+
-    P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span>'+(locText(i)?'<span class="n num">'+esc(locText(i))+'</span>':'')+'<span class="row" style="gap:6px"><span class="chip '+s+'">'+LABEL[s]+'</span>'+(noteOf(i)?'<span class="chip">备注</span>':'')+'</span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
+    P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span>'+(locText(i)?'<span class="n num">'+esc(locText(i))+'</span>':'')+(noteOf(i)?'<span class="nt">'+esc(noteOf(i))+'</span>':'')+'<span class="row" style="gap:6px"><span class="chip '+s+'">'+LABEL[s]+'</span></span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
     '</div></div>';
 }
 function viewParent(){
@@ -404,7 +406,8 @@ function viewParent(){
 function viewPractice(){
   const i=ui.open,p=P[i],it=S.items[i],s=status(i),isNew=!it.learned,loc=S.loc[i]||{};
   let h='<div class="row"><button class="btn sm ghost" data-act="back">← 返回</button><span class="chip '+(isNew?'neu':s)+'">'+(isNew?'新学':LABEL[s])+'</span></div><div class="panel">'+
-    '<div style="text-align:center"><h1>'+titleHTML(i)+'</h1>'+authorHTML(i,ui.mode)+(locText(i)?'<p class="small num" style="color:var(--brand);font-weight:700">'+esc(locText(i))+'</p>':'')+'</div>';
+    '<div style="text-align:center"><h1>'+titleHTML(i)+'</h1>'+authorHTML(i,ui.mode)+(locText(i)?'<p class="small num" style="color:var(--brand);font-weight:700">'+esc(locText(i))+'</p>':'')+'</div>'+
+    (noteOf(i)?'<p class="note" style="margin:12px 0 0;text-align:left"><b>备注：</b>'+esc(noteOf(i))+'</p>':'');
   if(ui.editing){
     h+='<textarea id="edit-text">'+esc(getText(i))+'</textarea><p class="muted small">一句一行。想给某个字加注音，在它后面写 {拼音}，例如：曲{qū}项向天歌。</p><div class="row"><button class="btn sm" data-act="saveEdit">保存</button><button class="btn sm ghost" data-act="cancelEdit">不改了</button></div></div>';
     return h;
