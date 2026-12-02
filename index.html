@@ -129,8 +129,10 @@ rt{font-family:var(--ui);font-size:.4em;font-weight:400;opacity:.85;letter-spaci
 @media (max-width:480px){.rate{grid-template-columns:1fr}.btn{font-size:19px}}
 .how{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:8px}
 textarea{width:100%;min-height:200px;font-family:var(--kai);font-size:22px;line-height:1.6;padding:12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
-.books{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-.book{display:flex;align-items:center;gap:10px;min-height:62px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-align:left}
+.locrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.books{display:flex;flex-wrap:wrap;gap:10px;flex:1 1 300px;min-width:0}
+.pagebox{display:flex;align-items:center;gap:8px;flex:none}
+.book{display:flex;align-items:center;gap:10px;min-height:62px;padding:8px 12px;border-radius:12px;border:2px solid var(--line);background:var(--bg);text-align:left;flex:1 1 150px;min-width:150px}
 .book b{display:block;font-size:18px}
 .book .bk{width:30px;height:38px;flex:none}
 .book .cv{fill:var(--bc)} .book .sp{fill:var(--ink);opacity:.28} .book .lb{fill:var(--card)} .book .pg{stroke:var(--card);stroke-width:2.5;stroke-linecap:round;opacity:.7;fill:none}
@@ -138,7 +140,7 @@ textarea{width:100%;min-height:200px;font-family:var(--kai);font-size:22px;line-
 .book .tick{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid var(--line);color:transparent;flex:none}
 .book[aria-pressed="true"]{border-color:var(--bc);background:var(--card)}
 .book[aria-pressed="true"] .tick{background:var(--bc);border-color:var(--bc);color:#fff}
-input.page{width:92px;min-height:52px;font:inherit;font-size:22px;font-weight:700;text-align:center;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+input.page{width:74px;min-height:52px;font:inherit;font-size:22px;font-weight:700;text-align:center;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
 input.page:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 textarea.note-box{font-family:var(--ui);font-size:19px;min-height:120px}
 textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:110px}
@@ -418,9 +420,9 @@ function viewPractice(){
     (p[3]&&p[3].ck&&S.custom[i]==null?'<p class="muted small" style="text-align:center">这篇课文请和课本对一下，不一样的话点“修改内容”。</p>':'')+
     '</div><div class="panel"><h2>'+(isNew?'多读几遍，再遮起来背一背。背得怎么样？':'大声背一遍。背得怎么样？')+'</h2><div class="rate">'+
     '<button class="btn" data-act="rate" data-r="good">背出来了</button><button class="btn warn" data-act="rate" data-r="ok">有点卡</button><button class="btn ghost" data-act="rate" data-r="bad">没背出来</button></div></div>'+
-    '<div class="panel"><h2>这一篇在哪本书里？</h2><div class="books">'+
+    '<div class="panel"><h2>这一篇在哪本书里？</h2><div class="locrow"><div class="books">'+
     BOOKS.map(([b,name,cls])=>'<button class="book '+cls+'" data-act="book" data-b="'+b+'" aria-pressed="'+(loc.b===b)+'">'+BOOK_SVG+'<b class="grow">'+name+'</b><span class="tick" aria-hidden="true">✓</span></button>').join('')+
-    '</div><label class="row" for="loc-page" style="gap:10px"><b>翻到第</b><input id="loc-page" class="page num" type="text" inputmode="numeric" maxlength="4" placeholder="？" value="'+esc(loc.p||'')+'"><b>页</b></label>'+
+    '</div><label class="pagebox" for="loc-page"><b>翻到第</b><input id="loc-page" class="page num" type="text" inputmode="numeric" maxlength="4" placeholder="？" value="'+esc(loc.p||'')+'"><b>页</b></label></div>'+
     '<p class="muted small" id="loc-say">'+esc(locSay(i))+'</p></div>'+
     '<div class="panel"><div class="row"><h2 class="grow">备注</h2><span class="muted small" id="note-state">'+(noteOf(i)?'已保存':'')+'</span></div>'+
     '<textarea id="note-text" class="note-box" placeholder="想记点什么就写在这里，比如容易错的字、老师讲的意思、哪一句总是忘。">'+esc(noteOf(i))+'</textarea></div>'+
