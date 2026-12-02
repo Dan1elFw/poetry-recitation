@@ -166,8 +166,8 @@ const P=[
 ["升国旗","课文","五星红旗，我们的国旗。\n国歌声中，徐徐升起；\n迎风飘扬，多么美丽。\n向着国旗，我们立正；\n望着国旗，我们敬礼。",{ck:1}],
 ["古朗月行","[唐] 李白 · 园地六","小时不识月，\n呼作白玉盘。\n又疑瑶台镜，\n飞在青云端。"],
 ["小小的船","课文","弯弯的月儿小小的船，\n小小的船儿两头尖。\n我在小小的船里坐，\n只看见闪闪的星星蓝蓝的天。",{ck:1}],
-["两件宝","课文","人有两件宝，\n双手和大脑。\n双手会做工，\n大脑会思考。\n用手又用脑，\n才能有创造。",{ck:1}],
-["日积月累","园地七",""],
+["两件宝","课文","人有两件宝，双手和大脑。\n双手会做工，大脑会思考。\n用手不用脑，事情做不好。\n用脑不用手，啥也办不到。\n用手又用脑，才能有创造。"],
+["日积月累","园地七","种瓜得瓜，种豆得豆。\n前人栽树，后人乘凉。\n千里之行，始于足下。\n百尺竿头，更进一步。"],
 ["比尾巴","课文","谁的尾巴长？\n谁的尾巴短？\n谁的尾巴好像一把伞？\n猴子的尾巴长。\n兔子的尾巴短。\n松鼠的尾巴好像一把伞。\n谁的尾巴弯？\n谁的尾巴扁？\n谁的尾巴最好看？\n公鸡的尾巴弯。\n鸭子的尾巴扁。\n孔雀的尾巴最好看。",{ck:1}],
 ["风","[唐] 李峤 · 园地八","解落三秋叶，\n能开二月花。\n过江千尺浪，\n入竹万竿斜。"],
 ["江南","[汉] 乐府 · 课外古诗",null,{al:6}],
@@ -249,6 +249,8 @@ const ruby=(c,p)=>'<ruby>'+c+'<rt>'+esc(p)+'</rt></ruby>';
 const titleHTML=i=>{const m=pyMap(PYT[i]);return [...P[i][0]].map(c=>m[c]?ruby(c,m[c]):esc(c)).join('')};
 const maskChars=s=>[...s].map(c=>c===' '?' ':'<span class="m">'+esc(c)+'</span>').join('');
 const authorHTML=(i,mode)=>{const a=P[i][1];if(!a)return '';return '<p class="muted author'+(mode==='hide'?' masked':'')+'">'+(mode==='hide'?maskChars(a):esc(a))+'</p>'};
+// 内置的课本页码（在背诵页可以随时改）
+const DEF_LOC={12:{b:'课本',p:'84'}};
 const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIEW_CAP=8;
 const sid=i=>(P[i][3]&&P[i][3].al!=null)?P[i][3].al:i;
 const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
@@ -509,6 +511,7 @@ document.getElementById('app').addEventListener('input',e=>{
 });
 if(!S.loc)S.loc={};
 if(!S.notes)S.notes={};
+for(const k in DEF_LOC)if(!S.loc[k])S.loc[k]=Object.assign({},DEF_LOC[k]);
 render();
 </script>
 </body>
