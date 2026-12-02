@@ -56,6 +56,21 @@ h2{font-size:20px;font-weight:700}
 .note{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 14px;font-size:16px}
 .toast{background:var(--brand-soft);color:var(--ink);border-radius:12px;padding:10px 14px;font-weight:600}
 
+/* 评完分后切换到下一首时的过场卡 */
+#flash{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:24px;pointer-events:none}
+#flash .veil{position:absolute;inset:0;background:rgba(16,24,25,.42);animation:veil 1.4s ease forwards}
+#flash .fcard{position:relative;background:var(--card);color:var(--ink);border-radius:24px;padding:26px 30px 24px;text-align:center;min-width:min(86vw,340px);box-shadow:0 24px 70px rgba(16,24,25,.35);animation:pop 1.4s cubic-bezier(.2,1.5,.35,1) forwards}
+#flash .fmark{width:74px;height:74px;border-radius:50%;margin:0 auto 12px;display:grid;place-items:center;font-size:40px;line-height:1;color:#fff;font-weight:700}
+#flash.good .fmark{background:var(--seal)}
+#flash.ok .fmark{background:var(--warn)}
+#flash.bad .fmark{background:var(--muted)}
+#flash b{display:block;font-size:22px;line-height:1.5}
+#flash .nxt{margin-top:14px;padding-top:12px;border-top:1.5px solid var(--line);font-family:var(--kai);font-size:28px;font-weight:700;color:var(--brand)}
+#flash .nxt small{display:block;font-family:var(--ui);font-size:15px;font-weight:400;color:var(--muted);margin-bottom:2px;letter-spacing:.5px}
+@keyframes veil{0%{opacity:0}14%{opacity:1}70%{opacity:1}100%{opacity:0}}
+@keyframes pop{0%{opacity:0;transform:scale(.86) translateY(8px)}18%{opacity:1;transform:scale(1.02)}28%{transform:scale(1)}70%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}
+@media (prefers-reduced-motion:reduce){#flash .veil,#flash .fcard{animation-duration:.35s}}
+
 /* progress */
 .bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--seal);border-radius:7px}
@@ -241,7 +256,7 @@ function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custo
 tidy();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
 
-const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:''};
+const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',busy:false};
 
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
@@ -415,8 +430,20 @@ function render(){
   app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='parent'?viewParent():viewToday());
 }
 function openItem(i,fromQueue){ui.open=i;ui.fromQueue=fromQueue;ui.editing=false;ui.toast='';ui.mode=S.items[i].learned?'hide':'full';render();window.scrollTo(0,0)}
+// 评完分后的过场卡：让“换到下一首”这件事看得见
+let rateTimer=null,fxTimer=null;
+function showFlash(kind,title,line){
+  const old=document.getElementById('flash');if(old)old.remove();
+  const fx=document.createElement('div');fx.id='flash';fx.className=kind;
+  fx.innerHTML='<div class="veil"></div><div class="fcard"><div class="fmark">'+
+    ({good:'✓',ok:'~',bad:'…'}[kind]||'✓')+'</div><b>'+esc(title)+'</b>'+(line||'')+'</div>';
+  document.body.appendChild(fx);
+  clearTimeout(fxTimer);
+  fxTimer=setTimeout(()=>{const x=document.getElementById('flash');if(x)x.remove()},1700);
+}
 
 document.getElementById('app').addEventListener('click',e=>{
+  if(ui.busy)return;
   const el=e.target.closest('[data-act]');if(!el)return;
   const a=el.dataset.act,id=el.dataset.id!=null?+el.dataset.id:null;
   if(a==='peek'){el.classList.toggle('peek');return}
@@ -433,9 +460,24 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(a==='edit'){ui.editing=true}
   else if(a==='cancelEdit'){ui.editing=false}
   else if(a==='saveEdit'){const v=document.getElementById('edit-text').value.trim();if(v&&v!==(P[ui.open][2]||''))S.custom[ui.open]=v;else delete S.custom[ui.open];save();ui.editing=false}
-  else if(a==='rate'){const msg=rate(ui.open,el.dataset.r);
-    if(ui.fromQueue){const q=queue(),nx=[...q.rev,...q.neu][0];if(nx!=null){openItem(nx,true);return}ui.tab='today'}
-    ui.open=null;ui.toast=msg;window.scrollTo(0,0)}
+  else if(a==='rate'){
+    const r=el.dataset.r,msg=rate(ui.open,r),fromQ=ui.fromQueue;
+    const q=fromQ?queue():null,nx=(fromQ&&q)?[...q.rev,...q.neu][0]:null;
+    let line='';
+    if(nx!=null)line='<div class="nxt"><small>下一首 · 今天还剩 '+(q.rev.length+q.neu.length)+' 首</small>'+esc(P[nx][0])+'</div>';
+    else if(fromQ)line='<div class="nxt"><small>今天</small>任务完成啦</div>';
+    showFlash(r,msg,line);
+    ui.busy=true;
+    clearTimeout(rateTimer);
+    rateTimer=setTimeout(()=>{
+      ui.busy=false;
+      if(fromQ){
+        if(nx!=null){openItem(nx,true);return}
+        ui.tab='today';
+      }
+      ui.open=null;ui.toast=(fromQ&&nx==null)?'今天的任务完成了！':msg;window.scrollTo(0,0);render();
+    },1000);
+  }
   else if(a==='extra'){ui.extra++;ui.toast=''}
   else if(a==='copy'){
     const text=document.getElementById('backup-out').value;
