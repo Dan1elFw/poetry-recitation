@@ -277,8 +277,54 @@ try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.item
 function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
 tidy();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
+function normalize(o){
+  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}},o||{});
+  ['items','log','custom','loc','notes'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
+  return s;
+}
 
-const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',copyMsg:'',copyOk:true,busy:false};
+/* ---------- 同步链接：数据只放在 # 片段里，浏览器不会把它发给服务器 ---------- */
+const B64U={
+  enc(bytes){let s='';for(let i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec(str){str=str.replace(/-/g,'+').replace(/_/g,'/');while(str.length%4)str+='=';const bin=atob(str),out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out}
+};
+async function encodeBackup(obj){
+  const bytes=new TextEncoder().encode(JSON.stringify(obj));
+  if(typeof CompressionStream!=='undefined'){
+    try{
+      const buf=await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer();
+      return 'c.'+B64U.enc(new Uint8Array(buf));
+    }catch(_){}
+  }
+  return 'u.'+B64U.enc(bytes);
+}
+async function decodeBackup(payload){
+  const dot=payload.indexOf('.');if(dot<1)throw new Error('链接格式不对');
+  const kind=payload.slice(0,dot),data=payload.slice(dot+1);
+  const bytes=B64U.dec(data);let raw;
+  if(kind==='u')raw=bytes;
+  else if(kind==='c'){
+    if(typeof DecompressionStream==='undefined')throw new Error('这个浏览器太旧，打不开压缩链接');
+    raw=new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  }else throw new Error('链接格式不对');
+  const obj=JSON.parse(new TextDecoder().decode(raw));
+  if(!obj||typeof obj!=='object'||!obj.items||typeof obj.items!=='object'||typeof obj.start!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(obj.start))throw new Error('链接里没有有效的备份');
+  return obj;
+}
+function clearHash(){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){location.hash=''}}
+async function copyText(text){
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(text);return true}}catch(_){}
+  try{
+    const ta=document.createElement('textarea');ta.value=text;ta.setAttribute('readonly','');
+    ta.style.position='fixed';ta.style.left='-9999px';ta.style.top='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    let ok=false;try{ok=document.execCommand('copy')}catch(_){}
+    ta.remove();return ok;
+  }catch(_){return false}
+}
+
+const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',copyMsg:'',copyOk:true,shareMsg:'',shareOk:true,shareURL:'',busy:false};
+let imp=null;
 
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
@@ -419,8 +465,12 @@ function viewParent(){
     '<li><b>记页码</b>：点“语文课本”或“课外书”，再填页码，之后在今天、全部和背诵页都能看到。</li>'+
     '<li><b>写备注</b>：每篇背诵页底部有“备注”框，随手记容易错的字、老师讲的意思等，自动保存，总览里有备注的会带“备注”标签。</li>'+
     '<li><b>背诵时</b>：“看提示”只露出每句首字，“全遮住”什么都不显示；想不起来时点那一句可以偷看。</li></ul></div>'+
-    '<div class="panel"><h2>备份</h2><p class="muted small">进度只存在这台平板的这个浏览器里。清除浏览器数据或换设备前，先复制下面的备份码存好。</p>'+
+    '<div class="panel"><h2>备份</h2><p class="muted small">进度只存在这台平板的这个浏览器里。清除浏览器数据或换设备前，先复制下面的备份码或同步链接存好。</p>'+
     '<textarea class="code" id="backup-out" readonly>'+esc(JSON.stringify(S))+'</textarea><div class="row"><button class="btn sm ghost" data-act="copy">复制备份码</button>'+(ui.copyMsg?'<span class="okmsg'+(ui.copyOk?'':' err')+'">'+esc(ui.copyMsg)+'</span>':'')+'</div>'+
+    '<div class="row"><button class="btn sm ghost" data-act="sharelink">复制同步链接</button><span class="muted small">链接含全部进度（未加密），只发给自己</span></div>'+
+    (ui.shareMsg?'<p class="small"><span class="okmsg'+(ui.shareOk?'':' err')+'">'+esc(ui.shareMsg)+'</span></p>':'')+
+    (ui.shareURL?'<textarea class="code" id="share-out" readonly>'+esc(ui.shareURL)+'</textarea>':'')+
+    '<p class="muted small">把链接发到另一台设备，打开后确认即可恢复。数据在网址的 # 后面，不会发送给服务器。</p>'+
     '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
     '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录，回到第一步重新标记。</p><div class="row">'+
     (ui.confirmReset?'<button class="btn sm warn" data-act="reset2">确定清空</button><button class="btn sm ghost" data-act="reset0">不清了</button>':'<button class="btn sm ghost" data-act="reset1">清空记录</button>')+'</div></div>';
@@ -450,8 +500,21 @@ function viewPractice(){
     '<div class="row"><button class="btn sm ghost" data-act="edit">修改内容</button></div>';
   return h;
 }
+function viewImport(){
+  if(imp.status==='loading')return '<div class="top"><h1>背诵收获单</h1></div><div class="panel"><h2>正在读取同步链接…</h2><p class="muted">请稍候。</p></div>';
+  if(imp.status==='error')return '<div class="top"><h1>背诵收获单</h1></div><div class="panel"><h2>这个同步链接用不了</h2><p class="note">'+esc(imp.err)+'</p><p class="muted small">可以让对方重新复制完整链接，或改用备份码恢复。</p><div class="row"><button class="btn sm" data-act="importCancel">返回</button></div></div>';
+  const d=imp.data,items=d.items||{},keys=Object.keys(items);
+  const done=keys.filter(k=>items[k]&&items[k].learned&&items[k].stage>=3).length;
+  const start=/^\d{4}-\d{2}-\d{2}$/.test(d.start)?cn(d.start):'未知日期';
+  const hasData=!!S.start||Object.keys(S.items||{}).length>0;
+  return '<div class="top"><h1>背诵收获单</h1></div><div class="panel"><h2>从同步链接恢复</h2>'+
+    '<p class="muted">备份开始于 '+esc(start)+'，记录了 '+keys.length+' 篇，其中 '+done+' 篇已背会。</p>'+
+    (hasData?'<p class="note">恢复会覆盖这台设备当前的记录。想保留的话，请先取消，回到“家长 → 备份”复制现在的备份码。</p>':'')+
+    '<div class="row"><button class="btn" data-act="importOK">恢复这份备份</button><button class="btn sm ghost" data-act="importCancel">取消</button></div></div>';
+}
 function render(){
   const app=document.getElementById('app');
+  if(imp){app.innerHTML=viewImport();return}
   if(!S.start){app.innerHTML=viewSetup();return}
   app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='parent'?viewParent():viewToday());
 }
@@ -479,7 +542,7 @@ document.getElementById('app').addEventListener('click',e=>{
     const n=base().filter(i=>(S.items[i]||{}).m).length,b=base().length;
     document.querySelector('.dock .grow').textContent='已经标了 '+n+' / '+b+' 篇'+(n<b?'，没标的算“不会”':'');return}
   if(a==='begin'){begin();ui.tab='today'}
-  else if(a==='tab'){ui.tab=el.dataset.tab;ui.open=null;ui.toast='';ui.msg='';ui.copyMsg='';ui.confirmReset=false}
+  else if(a==='tab'){ui.tab=el.dataset.tab;ui.open=null;ui.toast='';ui.msg='';ui.copyMsg='';ui.shareMsg='';ui.shareURL='';ui.confirmReset=false}
   else if(a==='open'){openItem(id,!!el.dataset.q);return}
   else if(a==='fullscreen'){
     const d=document.documentElement||{},on=fsOn();
@@ -525,7 +588,24 @@ document.getElementById('app').addEventListener('click',e=>{
     if(ok||!(navigator.clipboard&&navigator.clipboard.writeText))finish(ok);
     else navigator.clipboard.writeText(text).then(()=>finish(true),()=>finish(false));
     return}
-  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}},o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
+  else if(a==='sharelink'){
+    ui.shareMsg='正在生成链接…';ui.shareOk=true;ui.shareURL='';render();
+    encodeBackup(S).then(async payload=>{
+      const url=location.href.split('#')[0]+'#b='+payload;
+      const ok=await copyText(url);
+      ui.shareURL=url;
+      ui.shareMsg=ok?('同步链接已复制（'+url.length+' 字符）'+(url.length>6000?'；链接较长，部分聊天工具可能截断':'')):'没能自动复制，请长按下面的链接手动复制';
+      ui.shareOk=ok;render();snack(ok?'已复制同步链接':'请手动复制链接');
+    }).catch(e=>{ui.shareMsg='生成失败：'+((e&&e.message)||e);ui.shareOk=false;render()});
+    return}
+  else if(a==='importOK'&&imp&&imp.status==='ready'){
+    S=normalize(imp.data);
+    tidy();save();imp=null;clearHash();
+    ui.tab='today';ui.open=null;ui.extra=0;ui.confirmReset=false;
+    ui.copyMsg='';ui.msg='';ui.shareMsg='';ui.shareURL='';ui.toast='已从同步链接恢复';
+  }
+  else if(a==='importCancel'){imp=null;clearHash()}
+  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=normalize(o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
   else if(a==='reset1'){ui.confirmReset=true}
   else if(a==='reset0'){ui.confirmReset=false}
   else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};save();ui.confirmReset=false;ui.open=null;ui.tab='today'}
@@ -544,7 +624,15 @@ document.getElementById('app').addEventListener('input',e=>{
 if(!S.loc)S.loc={};
 if(!S.notes)S.notes={};
 for(const k in DEF_LOC)if(!S.loc[k])S.loc[k]=Object.assign({},DEF_LOC[k]);
-render();
+async function boot(){
+  const m=location.hash.match(/^#b=(.+)$/);
+  if(!m){render();return}
+  imp={status:'loading'};render();
+  try{imp={status:'ready',data:await decodeBackup(m[1])}}
+  catch(e){imp={status:'error',err:(e&&e.message)||'链接解析失败'}}
+  render();
+}
+boot();
 </script>
 </body>
 </html>
