@@ -132,7 +132,8 @@ h2{font-size:20px;font-weight:700}
 .poem .ch{display:inline-block}
 rt{font-family:var(--ui);font-size:.4em;font-weight:400;opacity:.85;letter-spacing:0;user-select:none;-webkit-user-select:none}
 .author .m{display:inline-block}
-.author.masked .m{color:transparent;background:radial-gradient(circle closest-side,var(--mask) 86%,transparent 90%)}
+.author.masked{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.author.masked:not(.peek) .m{color:transparent;background:radial-gradient(circle closest-side,var(--mask) 86%,transparent 90%)}
 .poem[data-mode="hide"] .ln:not(.peek) .ch,
 .poem[data-mode="hint"] .ln:not(.peek) .ch:not(.f){color:transparent;background:radial-gradient(circle closest-side,var(--mask) 86%,transparent 90%)}
 .rate{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -259,7 +260,11 @@ const pyMap=s=>{const m={};(s||'').split(' ').forEach(x=>{const [c,p]=x.split(':
 const ruby=(c,p)=>'<ruby>'+c+'<rt>'+esc(p)+'</rt></ruby>';
 const titleHTML=i=>{const m=pyMap(PYT[i]);return [...P[i][0]].map(c=>m[c]?ruby(c,m[c]):esc(c)).join('')};
 const maskChars=s=>[...s].map(c=>c===' '?' ':'<span class="m">'+esc(c)+'</span>').join('');
-const authorHTML=(i,mode)=>{const a=P[i][1];if(!a)return '';return '<p class="muted author'+(mode==='hide'?' masked':'')+'">'+(mode==='hide'?maskChars(a):esc(a))+'</p>'};
+const authorHTML=(i,mode)=>{
+  const a=P[i][1];if(!a)return '';
+  if(mode!=='hide')return '<p class="muted author">'+esc(a)+'</p>';
+  return '<p class="muted author masked" data-act="peek">'+maskChars(a)+'</p>';
+};
 // 内置的课本页码（在背诵页可以随时改）
 const DEF_LOC={12:{b:'课本',p:'84'}};
 const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIEW_CAP=8;
@@ -432,7 +437,7 @@ function viewPractice(){
   }
   h+='<div class="seg" style="justify-content:center">'+[['full','看全文'],['hint','看提示'],['hide','全遮住']].map(([m,t])=>'<button data-act="mode" data-mode="'+m+'" aria-pressed="'+(ui.mode===m)+'">'+t+'</button>').join('')+'</div>'+
     poemHTML(i,ui.mode)+
-    (ui.mode!=='full'?'<p class="muted small" style="text-align:center">想不起来时，点一下那一句可以偷看。</p>':'')+
+    (ui.mode!=='full'?'<p class="muted small" style="text-align:center">'+(ui.mode==='hide'?'想不起来时，点一下句子或作者，就能偷看。':'想不起来时，点一下那一句，就能偷看。')+'</p>':'')+
     (p[3]&&p[3].ck&&S.custom[i]==null?'<p class="muted small" style="text-align:center">这篇课文请和课本对一下，不一样的话点“修改内容”。</p>':'')+
     '</div><div class="panel"><h2>'+(isNew?'多读几遍，再遮起来背一背。背得怎么样？':'大声背一遍。背得怎么样？')+'</h2><div class="rate">'+
     '<button class="btn" data-act="rate" data-r="good">背出来了</button><button class="btn warn" data-act="rate" data-r="ok">有点卡</button><button class="btn ghost" data-act="rate" data-r="bad">没背出来</button></div></div>'+
