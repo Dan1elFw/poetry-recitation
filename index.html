@@ -7,7 +7,8 @@
 <meta name="theme-color" content="#101819" media="(prefers-color-scheme: dark)">
 <meta name="description" content="一年级上册背诵收获单：按遗忘曲线安排每天背哪几首，遮字背诵、盖印章记录进度。">
 <title>背诵收获单</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lxgw-wenkai-gb-web@1.530.0/lxgwwenkaigb-regular/result.css">
 <style>
 /* Layout: one centered column (max 880px) sized for a tablet held by a child; big touch targets;
    the overview mirrors the paper sheet's cell grid, finished cells get a red teacher's seal. */
@@ -15,7 +16,9 @@
   --bg:#EEF3F1; --card:#FFFFFF; --ink:#1C2A30; --muted:#5E6F75; --line:#D3DEDB;
   --brand:#1F6F6B; --brand-ink:#FFFFFF; --brand-soft:#DCEDEA;
   --seal:#C23A2B; --seal-bg:#FBE9E6; --warn:#9A6408; --warn-bg:#FBF0D9; --mask:#C9D6D3; --book1:#C8473A; --book2:#2F7FB8;
-  --kai:"Kaiti SC","STKaiti","KaiTi","LXGW WenKai TC","Songti SC",serif;
+/* 正文字体优先用霞鹜文楷 GB（简体规范字形）；加载失败时回退到系统楷体。
+   不要用 TC 版：它是繁体/旧字形，部分字与大陆教材写法不一致。 */
+  --kai:"LXGW WenKai GB","Kaiti SC","STKaiti","KaiTi","KaiTi_GB2312","Songti SC","Noto Serif CJK SC",serif;
   --ui:"PingFang SC","HarmonyOS Sans SC","Noto Sans SC","Microsoft YaHei",system-ui,sans-serif;
 }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
