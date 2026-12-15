@@ -151,8 +151,32 @@ h2{font-size:20px;font-weight:700}
 .result{border:1.5px solid var(--warn);background:var(--warn-bg);border-radius:14px;padding:12px;text-align:center}
 .result .bigstar{font-size:30px;letter-spacing:3px;color:var(--warn);line-height:1.2}
 .result b{display:block;font-size:18px;margin:2px 0}
-@media (prefers-reduced-motion:reduce){.gcard{animation:none!important}}
-@media (max-width:480px){.gcard{font-size:19px;min-height:58px}.gamegrid{gap:8px}.lvl{padding:5px 9px;font-size:14px}}
+.modes{display:flex;gap:10px;flex-wrap:wrap}
+.modebtn{flex:1 1 200px;min-height:64px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);display:flex;flex-direction:column;gap:2px;text-align:left;font-weight:700}
+.modebtn b{font-size:18px}
+.modebtn .msub{font-size:13px;font-weight:400;color:var(--muted)}
+.modebtn .mstars{font-size:13px;color:var(--warn);letter-spacing:1px}
+.modebtn.active{border-color:var(--brand);background:var(--brand-soft)}
+.train{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.train .car{width:28px;height:20px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);position:relative}
+.train .car::before{content:"";position:absolute;left:5px;top:4px;width:8px;height:6px;border-radius:2px;background:var(--line)}
+.train .car.done{border-color:var(--brand);background:var(--brand-soft)}
+.train .car.done::before{background:var(--brand)}
+.train .car.now{border-color:var(--seal);box-shadow:0 0 0 2px var(--seal-bg)}
+.train .engine{width:36px;height:20px;border-radius:10px 10px 5px 5px;background:var(--seal);position:relative}
+.train .engine::before{content:"";position:absolute;left:6px;top:-5px;width:6px;height:8px;border-radius:3px;background:var(--seal)}
+.train .engine::after{content:"";position:absolute;right:5px;top:4px;width:9px;height:7px;border-radius:2px;background:var(--seal-bg)}
+.chainq{border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);display:flex;flex-direction:column;gap:4px;text-align:center}
+.ctitle{font-family:var(--kai);font-size:18px;font-weight:700;color:var(--muted)}
+.ctitle .csub{display:block;font-family:var(--ui);font-size:13px;font-weight:400;color:var(--muted);margin-top:2px}
+.chainline{font-family:var(--kai);font-size:clamp(22px,3.4vw,30px);font-weight:700;line-height:1.7;overflow-wrap:anywhere}
+.chainopts{display:flex;flex-direction:column;gap:8px}
+.copt{width:100%;min-height:56px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-family:var(--kai);font-size:20px;font-weight:700;line-height:1.4;text-align:left;display:block;overflow-wrap:anywhere}
+.copt.ok{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.copt.bad{border-color:var(--seal);background:var(--seal-bg);color:var(--seal);animation:gshake .3s}
+.copt[disabled]{opacity:.85}
+@media (prefers-reduced-motion:reduce){.gcard,.copt{animation:none!important}}
+@media (max-width:480px){.gcard{font-size:19px;min-height:58px}.gamegrid{gap:8px}.lvl{padding:5px 9px;font-size:14px}.copt{font-size:18px;min-height:52px}}
 
 /* setup */
 .srow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1.5px solid var(--line)}
@@ -317,13 +341,30 @@ const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
 const PYA={骆:'luò',宾:'bīn',绅:'shēn',汉:'hàn',乐:'yuè',府:'fǔ',峤:'qiáo',北:'běi',朝:'cháo',民:'mín',歌:'gē',贺:'hè',知:'zhī',章:'zhāng',涣:'huàn',翰:'hàn',孟:'mèng',浩:'hào',昌:'chāng',龄:'líng',维:'wéi',适:'shì',杜:'dù',甫:'fǔ',继:'jì',韦:'wéi',应:'yīng',物:'wù'};
 const authorRuby=s=>[...s].map(c=>PYA[c]?ruby(c,PYA[c]):esc(c)).join('');
 const GAME_LEVELS=[{pairs:3,name:'热身'},{pairs:4,name:'标准'},{pairs:5,name:'挑战'}];
-function defaultGame(){return {best:[0,0,0],unlocked:1,bestCombo:0,sound:true}}
-function normalizeGame(g){
-  const d=defaultGame();
+const CHAIN_LEVELS=[{n:3,opts:3,title:true,name:'热身'},{n:4,opts:3,title:true,name:'标准'},{n:5,opts:4,title:false,name:'挑战'}];
+function defaultGameMode(){return {best:[0,0,0],unlocked:1,bestCombo:0}}
+function defaultGames(){return {enabled:true,sound:true,pair:defaultGameMode(),chain:defaultGameMode()}}
+function normalizeGameMode(g){
+  const d=defaultGameMode();
   if(!g||typeof g!=='object')return d;
   const best=Array.isArray(g.best)?g.best.slice(0,3).map(n=>Math.max(0,Math.min(3,Number(n)||0))):d.best;
   while(best.length<3)best.push(0);
-  return {best,unlocked:Math.max(1,Math.min(3,Number(g.unlocked)||1)),bestCombo:Math.max(0,Number(g.bestCombo)||0),sound:g.sound!==false};
+  return {best,unlocked:Math.max(1,Math.min(3,Number(g.unlocked)||1)),bestCombo:Math.max(0,Number(g.bestCombo)||0)};
+}
+function normalizeGames(g,legacy){
+  const src=g&&typeof g==='object'?g:null;
+  const old=legacy&&typeof legacy==='object'?legacy:null;
+  const out=defaultGames();
+  if(src){
+    out.enabled=src.enabled!==false;
+    out.sound=src.sound!==undefined?src.sound!==false:(old?old.sound!==false:true);
+    out.pair=src.pair?normalizeGameMode(src.pair):(old?normalizeGameMode(old):defaultGameMode());
+    out.chain=normalizeGameMode(src.chain);
+  }else if(old){
+    out.pair=normalizeGameMode(old);
+    out.sound=old.sound!==false;
+  }
+  return out;
 }
 function parseAuthorPart(part){
   const m=part.match(/^\s*\[([^\]]+)\]\s*(.+?)\s*$/);
@@ -362,17 +403,21 @@ function gameItems(){
   return out;
 }
 
-let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()};
-try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items) S=Object.assign(S,o)}}catch(e){storeOK=false}
-S.game=normalizeGame(S.game);
+let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};
+let stored=null;
+try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items){S=Object.assign(S,o);stored=o}}}catch(e){storeOK=false}
+S.games=normalizeGames(stored&&stored.games,stored&&stored.game);
+delete S.game;
 // 旧版里手动加在正文中的朝代已移到作者栏，清掉这些覆盖
 function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
 tidy();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
 function normalize(o){
-  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()},o||{});
+  const src=o||{};
+  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},games:defaultGames()},src);
   ['items','log','custom','loc','notes'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
-  s.game=normalizeGame(s.game);
+  s.games=normalizeGames(src.games,src.game);
+  delete s.game;
   return s;
 }
 
@@ -418,7 +463,7 @@ async function copyText(text){
 
 const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',copyMsg:'',copyOk:true,shareMsg:'',shareOk:true,shareURL:'',busy:false};
 let imp=null;
-let game=null,gameTimer=null,gameRecent=[],audioCtx=null;
+let game=null,gameTimer=null,gameRecent=[],audioCtx=null,gameMode='pair';
 
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
@@ -508,8 +553,11 @@ function viewSetup(){
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||null;
 const fsOn=()=>!!fsEl();
 function header(){
+  const tabs=[['today','今天'],['all','全部']];
+  if(S.games.enabled)tabs.push(['game','游戏']);
+  tabs.push(['parent','家长']);
   return '<div class="top"><h1>背诵收获单</h1><div class="tabs">'+
-    [['today','今天'],['all','全部'],['game','游戏'],['parent','家长']].map(([k,t])=>'<button class="tab" data-act="tab" data-tab="'+k+'" aria-pressed="'+(ui.tab===k&&ui.open==null)+'">'+t+'</button>').join('')+
+    tabs.map(([k,t])=>'<button class="tab" data-act="tab" data-tab="'+k+'" aria-pressed="'+(ui.tab===k&&ui.open==null)+'">'+t+'</button>').join('')+
     '<button class="fsbtn" data-act="fullscreen" title="全屏/退出全屏" aria-pressed="'+fsOn()+'">'+(fsOn()?'退出全屏':'全屏')+'</button>'+
     '</div></div>'+(storeOK?'':'<p class="note">这台设备现在不能保存进度，关掉页面后记录会丢。请换一个浏览器，或关闭无痕模式。</p>');
 }
@@ -564,7 +612,7 @@ const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const soundOK=()=>typeof window!=='undefined'&&(typeof window.AudioContext!=='undefined'||typeof window.webkitAudioContext!=='undefined');
 function clearGame(){clearTimeout(gameTimer);gameTimer=null;game=null;gameRecent=[]}
 function playGameSound(kind){
-  if(!S.game.sound||!soundOK())return;
+  if(!S.games.sound||!soundOK())return;
   try{
     audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(audioCtx.state==='suspended'){const pr=audioCtx.resume();if(pr&&pr.catch)pr.catch(()=>{})}
@@ -581,7 +629,7 @@ function playGameSound(kind){
     });
   }catch(_){}
 }
-function newRound(level){
+function newPairRound(level){
   const byTag={};
   gameItems().forEach(it=>{(byTag[it.tag]=byTag[it.tag]||[]).push(it)});
   const tags=shuffle(Object.keys(byTag));
@@ -597,21 +645,94 @@ function newRound(level){
   pairs.forEach(it=>gameRecent.push(it.key));
   while(gameRecent.length>12)gameRecent.shift();
   const keys=pairs.map((_,k)=>k);
-  game={level,pairs,left:shuffle([...keys]),right:shuffle([...keys]),sel:null,solved:[],wrong:[],mistakes:0,combo:0,maxCombo:0,lock:false,finished:false,stars:0,bestStars:0};
+  game={mode:'pair',level,pairs,left:shuffle([...keys]),right:shuffle([...keys]),sel:null,solved:[],wrong:[],mistakes:0,combo:0,maxCombo:0,lock:false,finished:false,stars:0,bestStars:0};
+}
+function chainSequences(){
+  const out=[];
+  base().forEach(i=>{
+    const raw=(P[i][2]||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!raw.length)return;
+    const py=pyMap(PY[sid(i)]);
+    if(raw.some(l=>l.startsWith('##'))){
+      const title=P[i][0].replace(/（[^）]*）$/,'');
+      const secs=[];let cur=null;
+      raw.forEach(line=>{
+        if(line.startsWith('##')){
+          cur={lines:[]};secs.push(cur);
+        }else if(cur){cur.lines.push(line)}
+      });
+      secs.forEach((sec,k)=>{
+        if(sec.lines.length<2)return;
+        const sub=sec.lines[0].replace(/[，。！？；、\s]/g,'').slice(0,4);
+        out.push({key:i+'-'+k,i,title,sub,titleHTML:rubyText(title,pyMap(PYT[i])),lines:sec.lines,py});
+      });
+    }else{
+      const lines=raw.filter(l=>!l.startsWith('##'));
+      if(lines.length<2)return;
+      out.push({key:String(i),i,title:P[i][0],sub:'',titleHTML:titleHTML(i),lines,py});
+    }
+  });
+  return out;
+}
+function chainQuestions(){
+  const seqs=chainSequences();
+  const allLines=[],seen=new Map();
+  seqs.forEach(seq=>seq.lines.forEach(text=>{
+    if(!seen.has(text)){const o={text,py:seq.py};seen.set(text,o);allLines.push(o)}
+  }));
+  const nextMap=new Map();
+  seqs.forEach(seq=>{
+    for(let k=0;k<seq.lines.length-1;k++){
+      const q=seq.lines[k],a=seq.lines[k+1];
+      if(!nextMap.has(q))nextMap.set(q,new Set());
+      nextMap.get(q).add(a);
+    }
+  });
+  const qs=[];
+  seqs.forEach(seq=>{
+    for(let k=0;k<seq.lines.length-1;k++){
+      const q=seq.lines[k],a=seq.lines[k+1];
+      if(q===a||nextMap.get(q).size>1)continue;
+      qs.push({key:seq.key+':'+k,seq,q,a});
+    }
+  });
+  return {qs,allLines};
+}
+function newChainRound(level){
+  const {qs,allLines}=chainQuestions();
+  if(!qs.length){game=null;return}
+  const lv=CHAIN_LEVELS[level]||CHAIN_LEVELS[0];
+  const fresh=qs.filter(x=>!gameRecent.includes('c:'+x.key));
+  const source=fresh.length>=lv.n?fresh:qs;
+  const chosen=shuffle([...source]).slice(0,Math.min(lv.n,source.length));
+  chosen.forEach(x=>gameRecent.push('c:'+x.key));
+  while(gameRecent.length>12)gameRecent.shift();
+  const questions=chosen.map(x=>{
+    const near=allLines.filter(o=>o.text!==x.q&&o.text!==x.a&&Math.abs(o.text.length-x.a.length)<=6);
+    const pool=allLines.filter(o=>o.text!==x.q&&o.text!==x.a);
+    const candidates=near.length>=lv.opts-1?near:pool;
+    const wrong=shuffle([...candidates]).slice(0,lv.opts-1);
+    const options=shuffle([{text:x.a,py:x.seq.py,correct:true},...wrong.map(o=>({...o,correct:false}))]);
+    return {seq:x.seq,q:x.q,a:x.a,options,answer:options.findIndex(o=>o.correct),showTitle:lv.title};
+  });
+  game={mode:'chain',level,questions,idx:0,solved:0,sel:null,result:null,lock:false,mistakes:0,combo:0,maxCombo:0,finished:false,stars:0,bestStars:0};
 }
 function startGameLevel(level){
-  if(level<0||level>=GAME_LEVELS.length||level+1>S.game.unlocked)return;
+  const st=S.games[gameMode];
+  const levels=gameMode==='chain'?CHAIN_LEVELS:GAME_LEVELS;
+  if(level<0||level>=levels.length||level+1>st.unlocked)return;
   clearTimeout(gameTimer);gameTimer=null;
-  newRound(level);
+  if(gameMode==='chain')newChainRound(level);else newPairRound(level);
 }
 function finishGame(){
-  const st=game.mistakes===0?3:game.mistakes<=2?2:1;
-  const prev=S.game.best[game.level];
-  const best=Math.max(prev,st);
-  game.stars=st;game.bestStars=best;game.finished=true;
-  S.game.best[game.level]=best;
-  S.game.unlocked=Math.max(S.game.unlocked,Math.min(3,game.level+2));
-  S.game.bestCombo=Math.max(S.game.bestCombo,game.maxCombo);
+  const st=S.games[game.mode];
+  const star=game.mistakes===0?3:game.mistakes<=2?2:1;
+  const prev=st.best[game.level];
+  const best=Math.max(prev,star);
+  game.stars=star;game.bestStars=best;game.finished=true;
+  st.best[game.level]=best;
+  st.unlocked=Math.max(st.unlocked,Math.min(3,game.level+2));
+  st.bestCombo=Math.max(st.bestCombo,game.maxCombo);
   save();
   playGameSound('win');
 }
@@ -625,13 +746,14 @@ function gameCardHTML(side,pIdx){
   const sub=side==='title'&&it.sub?'<span class="gs">'+esc(it.sub)+'…</span>':'';
   return '<button class="'+cls+'" data-act="gcard" data-side="'+side+'" data-pair="'+pIdx+'" '+(solved?'disabled':'')+'>'+main+sub+'</button>';
 }
-function viewGame(){
-  if(!game)newRound(Math.min(2,Math.max(0,S.game.unlocked-1)));
+function viewPairGame(){
+  const st=S.games.pair;
+  if(!game||game.mode!=='pair')newPairRound(Math.min(2,Math.max(0,st.unlocked-1)));
   if(!game)return '<div class="panel"><h2>诗名配作者</h2><p class="muted">现在没有可配对的篇目。</p></div>';
-  const g=game,total=S.game.best.reduce((a,b)=>a+b,0);
+  const g=game,total=st.best.reduce((a,b)=>a+b,0);
   const levels=GAME_LEVELS.map((l,i)=>{
-    const locked=i+1>S.game.unlocked;
-    const sub=locked?'未解锁':starText(S.game.best[i]);
+    const locked=i+1>st.unlocked;
+    const sub=locked?'未解锁':starText(st.best[i]);
     return '<button class="lvl'+(g.level===i?' active':'')+'" data-act="gamelevel" data-level="'+i+'" aria-pressed="'+(g.level===i)+'" '+(locked?'disabled':'')+'>第'+(i+1)+'关 '+l.name+'<span class="s">'+sub+'</span></button>';
   }).join('');
   let result='';
@@ -642,8 +764,8 @@ function viewGame(){
     result='<div class="result"><div class="bigstar">'+starText(g.stars)+'</div><b>第'+(g.level+1)+'关完成！</b><span class="small">'+msg+'</span>'+best+'<div class="row" style="justify-content:center">'+next+'<button class="btn sm ghost" data-act="gamenew">再玩一次</button></div></div>';
   }
   const combo=g.combo>=2?'<span class="chip combo">连对 x'+g.combo+'</span>':'';
-  const bestCombo=S.game.bestCombo?'<span class="small">最佳连对 x'+S.game.bestCombo+'</span>':'';
-  const soundBtn=soundOK()?'<button class="soundbtn" data-act="gamesound" aria-pressed="'+S.game.sound+'">声音：'+(S.game.sound?'开':'关')+'</button>':'';
+  const bestCombo=st.bestCombo?'<span class="small">最佳连对 x'+st.bestCombo+'</span>':'';
+  const soundBtn=soundOK()?'<button class="soundbtn" data-act="gamesound" aria-pressed="'+S.games.sound+'">声音：'+(S.games.sound?'开':'关')+'</button>':'';
   return '<div class="panel">'+
     '<div class="row"><h2 class="grow">诗名配作者</h2><span class="starcount" aria-label="最佳星星 '+total+' / 9">★ '+total+' / 9</span></div>'+
     '<div class="levels">'+levels+'</div>'+
@@ -653,6 +775,53 @@ function viewGame(){
     '<div class="gamegrid"><div class="gamecol"><div class="ghead">诗名</div>'+g.left.map(p=>gameCardHTML('title',p)).join('')+'</div><div class="gamecol"><div class="ghead">作者 / 出处</div>'+g.right.map(p=>gameCardHTML('author',p)).join('')+'</div></div>'+
     '<div class="row"><button class="btn sm ghost" data-act="gamenew">换一组</button><span class="muted small">配对成功后自动记录最佳成绩</span></div>'+
     '</div>';
+}
+function viewChainGame(){
+  const st=S.games.chain;
+  if(!game||game.mode!=='chain')newChainRound(Math.min(2,Math.max(0,st.unlocked-1)));
+  if(!game)return '<div class="panel"><h2>诗句接龙</h2><p class="muted">现在没有可接龙的诗句。</p></div>';
+  const g=game,total=st.best.reduce((a,b)=>a+b,0);
+  const levels=CHAIN_LEVELS.map((l,i)=>{
+    const locked=i+1>st.unlocked;
+    const sub=locked?'未解锁':starText(st.best[i]);
+    return '<button class="lvl'+(g.level===i?' active':'')+'" data-act="gamelevel" data-level="'+i+'" aria-pressed="'+(g.level===i)+'" '+(locked?'disabled':'')+'>第'+(i+1)+'关 '+l.name+'<span class="s">'+sub+'</span></button>';
+  }).join('');
+  let body='';
+  if(g.finished){
+    const msg=g.mistakes===0?'一次都没错，太厉害了！':g.mistakes<=2?'只错了 '+g.mistakes+' 次，很棒！':'全部接完啦，再试一次会更快！';
+    const best=g.bestStars>g.stars?'<span class="small">本关最佳 '+starText(g.bestStars)+'</span>':'';
+    const next=g.level<CHAIN_LEVELS.length-1?'<button class="btn sm" data-act="gamelevel" data-level="'+(g.level+1)+'">下一关</button>':'';
+    body='<div class="result"><div class="bigstar">'+starText(g.stars)+'</div><b>第'+(g.level+1)+'关完成！</b><span class="small">'+msg+'</span>'+best+'<div class="row" style="justify-content:center">'+next+'<button class="btn sm ghost" data-act="gamenew">再玩一次</button></div></div>';
+  }else{
+    const q=g.questions[g.idx];
+    const qtitle=q.showTitle?'<div class="ctitle">《'+q.seq.titleHTML+'》'+(q.seq.sub?'<span class="csub">'+esc(q.seq.sub)+'…</span>':'')+'</div>':'';
+    const opts=q.options.map((o,i)=>{
+      const cls='copt'+(g.sel===i&&g.result?(g.result==='ok'?' ok':' bad'):'');
+      return '<button class="'+cls+'" data-act="chainopt" data-opt="'+i+'" '+(g.lock?'disabled':'')+'>'+rubyText(o.text,o.py)+'</button>';
+    }).join('');
+    body='<div class="chainq">'+qtitle+'<span class="small muted">上一句</span><div class="chainline">'+rubyText(q.q,q.seq.py)+'</div><span class="small muted">下一句是？</span></div><div class="chainopts">'+opts+'</div>';
+  }
+  const combo=g.combo>=2?'<span class="chip combo">连对 x'+g.combo+'</span>':'';
+  const bestCombo=st.bestCombo?'<span class="small">最佳连对 x'+st.bestCombo+'</span>':'';
+  const soundBtn=soundOK()?'<button class="soundbtn" data-act="gamesound" aria-pressed="'+S.games.sound+'">声音：'+(S.games.sound?'开':'关')+'</button>':'';
+  const train='<div class="train" aria-hidden="true"><span class="engine"></span>'+g.questions.map((_,i)=>'<span class="car'+(i<g.solved?' done':'')+(i===g.idx&&!g.finished?' now':'')+'"></span>').join('')+'</div>';
+  return '<div class="panel">'+
+    '<div class="row"><h2 class="grow">诗句接龙</h2><span class="starcount" aria-label="最佳星星 '+total+' / 9">★ '+total+' / 9</span></div>'+
+    '<div class="levels">'+levels+'</div>'+
+    '<div class="row"><span class="muted small grow">读上一句，选出下一句，小火车就能接上一节车厢。</span>'+soundBtn+'</div>'+
+    '<div class="status"><span>已接好 <b class="num">'+g.solved+'</b> / '+g.questions.length+' 节</span>'+combo+bestCombo+'</div>'+
+    train+body+
+    '<div class="row"><button class="btn sm ghost" data-act="gamenew">换一组</button><span class="muted small">完成后自动记录最佳成绩</span></div>'+
+    '</div>';
+}
+function viewGame(){
+  const modes=[['pair','诗名配作者','诗名和作者/出处配对'],['chain','诗句接龙','读上一句，选下一句']];
+  const cards=modes.map(([k,name,desc])=>{
+    const st=S.games[k],total=st.best.reduce((a,b)=>a+b,0);
+    return '<button class="modebtn'+(gameMode===k?' active':'')+'" data-act="gamemode" data-mode="'+k+'" aria-pressed="'+(gameMode===k)+'"><b>'+name+'</b><span class="msub">'+desc+'</span><span class="mstars">★ '+total+' / 9</span></button>';
+  }).join('');
+  return '<div class="panel"><div class="row"><h2 class="grow">小游戏</h2><span class="muted small">选一个玩法</span></div><div class="modes">'+cards+'</div></div>'+
+    (gameMode==='chain'?viewChainGame():viewPairGame());
 }
 function viewParent(){
   let h='<div class="panel"><h2>计划是怎么排的</h2><ul class="how">'+
@@ -675,6 +844,7 @@ function viewParent(){
     (ui.shareURL?'<textarea class="code" id="share-out" readonly>'+esc(ui.shareURL)+'</textarea>':'')+
     '<p class="muted small">把链接发到另一台设备，打开后确认即可恢复。数据在网址的 # 后面，不会发送给服务器。</p>'+
     '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
+    '<div class="panel"><div class="row"><div class="grow"><h2>小游戏</h2><p class="muted small">关闭后顶栏的“游戏”入口会隐藏，游戏成绩会保留。</p></div><button class="btn sm ghost" data-act="gametoggle" aria-pressed="'+S.games.enabled+'">'+(S.games.enabled?'已开启':'已关闭')+'</button></div></div>'+
     '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录（包括游戏星星），回到第一步重新标记。</p><div class="row">'+
     (ui.confirmReset?'<button class="btn sm warn" data-act="reset2">确定清空</button><button class="btn sm ghost" data-act="reset0">不清了</button>':'<button class="btn sm ghost" data-act="reset1">清空记录</button>')+'</div></div>';
   return h;
@@ -719,6 +889,7 @@ function render(){
   const app=document.getElementById('app');
   if(imp){app.innerHTML=viewImport();return}
   if(!S.start){app.innerHTML=viewSetup();return}
+  if(ui.tab==='game'&&!S.games.enabled)ui.tab='today';
   app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='game'?viewGame():ui.tab==='parent'?viewParent():viewToday());
 }
 function openItem(i,fromQueue){ui.open=i;ui.fromQueue=fromQueue;ui.editing=false;ui.toast='';ui.mode=S.items[i].learned?'hide':'full';render();window.scrollTo(0,0)}
@@ -802,7 +973,7 @@ document.getElementById('app').addEventListener('click',e=>{
     }).catch(e=>{ui.shareMsg='生成失败：'+((e&&e.message)||e);ui.shareOk=false;render()});
     return}
   else if(a==='gcard'){
-    if(game&&!game.lock&&!game.finished){
+    if(game&&game.mode==='pair'&&!game.lock&&!game.finished){
       const p=+el.dataset.pair,side=el.dataset.side;
       if(!game.solved.includes(p)){
         if(!game.sel||game.sel.side===side){
@@ -827,9 +998,43 @@ document.getElementById('app').addEventListener('click',e=>{
       }
     }
   }
+  else if(a==='chainopt'){
+    if(game&&game.mode==='chain'&&!game.lock&&!game.finished){
+      const i=+el.dataset.opt,q=game.questions[game.idx];
+      if(q&&q.options[i]){
+        game.sel=i;game.lock=true;
+        if(i===q.answer){
+          game.result='ok';game.solved++;game.combo++;game.maxCombo=Math.max(game.maxCombo,game.combo);
+          playGameSound('ok');
+          clearTimeout(gameTimer);
+          gameTimer=setTimeout(()=>{
+            if(game){
+              if(game.solved>=game.questions.length){finishGame();game.lock=false;game.sel=null;game.result=null;}
+              else{game.idx++;game.sel=null;game.result=null;game.lock=false;}
+              render();
+            }
+          },650);
+        }else{
+          game.result='bad';game.mistakes++;game.combo=0;
+          playGameSound('bad');
+          clearTimeout(gameTimer);
+          gameTimer=setTimeout(()=>{if(game){game.lock=false;game.sel=null;game.result=null;render()}},450);
+        }
+      }
+    }
+  }
+  else if(a==='gamemode'){
+    const m=el.dataset.mode;
+    if(m!==gameMode){gameMode=m;clearGame();}
+  }
   else if(a==='gamelevel'){startGameLevel(+el.dataset.level)}
   else if(a==='gamenew'){if(game)startGameLevel(game.level)}
-  else if(a==='gamesound'){S.game.sound=!S.game.sound;save()}
+  else if(a==='gamesound'){S.games.sound=!S.games.sound;save()}
+  else if(a==='gametoggle'){
+    S.games.enabled=!S.games.enabled;
+    if(!S.games.enabled){clearGame();if(ui.tab==='game')ui.tab='today';}
+    save();
+  }
   else if(a==='importOK'&&imp&&imp.status==='ready'){
     S=normalize(imp.data);
     tidy();save();imp=null;clearHash();clearGame();
@@ -840,7 +1045,7 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=normalize(o);tidy();save();clearGame();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
   else if(a==='reset1'){ui.confirmReset=true}
   else if(a==='reset0'){ui.confirmReset=false}
-  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()};save();clearGame();ui.confirmReset=false;ui.open=null;ui.tab='today'}
+  else if(a==='reset2'){const g=defaultGames();g.enabled=S.games.enabled;g.sound=S.games.sound;S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},games:g};save();clearGame();ui.confirmReset=false;ui.open=null;ui.tab='today'}
   render();
 });
 document.getElementById('app').addEventListener('input',e=>{
