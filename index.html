@@ -125,6 +125,35 @@ h2{font-size:20px;font-weight:700}
 .cell.done{border-color:var(--seal);background:var(--seal-bg)}
 .seal{position:absolute;right:8px;bottom:8px;width:34px;height:34px;border:2.5px solid var(--seal);border-radius:7px;color:var(--seal);font-family:var(--kai);font-weight:700;font-size:20px;display:grid;place-items:center;transform:rotate(-8deg)}
 
+/* game */
+.gamegrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.gamecol{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ghead{text-align:center;font-size:14px;font-weight:700;color:var(--muted);letter-spacing:1px}
+.gcard{position:relative;width:100%;min-height:64px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-family:var(--kai);font-size:23px;font-weight:700;line-height:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;overflow-wrap:anywhere}
+.gcard .gs{font-family:var(--ui);font-size:13px;font-weight:400;color:var(--muted);line-height:1.2}
+.gcard.sel{border-color:var(--brand);background:var(--brand-soft)}
+.gcard.ok{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);cursor:default;animation:gpop .25s}
+.gcard.ok::after{content:"✓";position:absolute;top:6px;right:9px;font-family:var(--ui);font-size:14px;color:var(--brand)}
+.gcard.bad{border-color:var(--seal);background:var(--seal-bg);color:var(--seal);animation:gshake .3s}
+.gcard[disabled]{opacity:.85}
+@keyframes gpop{0%{transform:scale(.96)}50%{transform:scale(1.04)}100%{transform:scale(1)}}
+@keyframes gshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.levels{display:flex;gap:8px;flex-wrap:wrap}
+.lvl{min-height:54px;padding:6px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lvl .s{font-size:12px;color:var(--warn);letter-spacing:1px;font-weight:600}
+.lvl.active{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.lvl.active .s{color:#fff}
+.lvl:disabled{opacity:.45;cursor:default}
+.starcount{color:var(--warn);font-weight:700;font-variant-numeric:tabular-nums;font-size:18px}
+.status{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:15px;color:var(--muted)}
+.chip.combo{background:var(--warn-bg);color:var(--warn)}
+.soundbtn{min-height:48px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:600;font-size:14px}
+.result{border:1.5px solid var(--warn);background:var(--warn-bg);border-radius:14px;padding:12px;text-align:center}
+.result .bigstar{font-size:30px;letter-spacing:3px;color:var(--warn);line-height:1.2}
+.result b{display:block;font-size:18px;margin:2px 0}
+@media (prefers-reduced-motion:reduce){.gcard{animation:none!important}}
+@media (max-width:480px){.gcard{font-size:19px;min-height:58px}.gamegrid{gap:8px}.lvl{padding:5px 9px;font-size:14px}}
+
 /* setup */
 .srow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-bottom:1.5px solid var(--line)}
 .srow:last-child{border-bottom:0}
@@ -270,7 +299,8 @@ const PYT={1:"咏:yǒng",4:"悯:mǐn",9:"韵:yùn",11:"朗:lǎng 行:xíng",19:"
 39:"畔:pàn",41:"枫:fēng 泊:bó",42:"滁:chú 涧:jiàn"};
 const pyMap=s=>{const m={};(s||'').split(' ').forEach(x=>{const [c,p]=x.split(':');if(p)m[c]=p});return m};
 const ruby=(c,p)=>'<ruby>'+c+'<rt>'+esc(p)+'</rt></ruby>';
-const titleHTML=i=>{const m=pyMap(PYT[i]);return [...P[i][0]].map(c=>m[c]?ruby(c,m[c]):esc(c)).join('')};
+const rubyText=(text,map)=>[...text].map(c=>map[c]?ruby(c,map[c]):esc(c)).join('');
+const titleHTML=i=>rubyText(P[i][0],pyMap(PYT[i]));
 const maskChars=s=>[...s].map(c=>c===' '?' ':'<span class="m">'+esc(c)+'</span>').join('');
 const authorHTML=(i,mode)=>{
   const a=P[i][1];if(!a)return '';
@@ -283,15 +313,66 @@ const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIE
 const sid=i=>(P[i][3]&&P[i][3].al!=null)?P[i][3].al:i;
 const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
 
-let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};
+// 小游戏：解析作者/出处；《凉州词（两首）》按 ## 分节拆成两条。
+const PYA={骆:'luò',宾:'bīn',绅:'shēn',汉:'hàn',乐:'yuè',府:'fǔ',峤:'qiáo',北:'běi',朝:'cháo',民:'mín',歌:'gē',贺:'hè',知:'zhī',章:'zhāng',涣:'huàn',翰:'hàn',孟:'mèng',浩:'hào',昌:'chāng',龄:'líng',维:'wéi',适:'shì',杜:'dù',甫:'fǔ',继:'jì',韦:'wéi',应:'yīng',物:'wù'};
+const authorRuby=s=>[...s].map(c=>PYA[c]?ruby(c,PYA[c]):esc(c)).join('');
+const GAME_LEVELS=[{pairs:3,name:'热身'},{pairs:4,name:'标准'},{pairs:5,name:'挑战'}];
+function defaultGame(){return {best:[0,0,0],unlocked:1,bestCombo:0,sound:true}}
+function normalizeGame(g){
+  const d=defaultGame();
+  if(!g||typeof g!=='object')return d;
+  const best=Array.isArray(g.best)?g.best.slice(0,3).map(n=>Math.max(0,Math.min(3,Number(n)||0))):d.best;
+  while(best.length<3)best.push(0);
+  return {best,unlocked:Math.max(1,Math.min(3,Number(g.unlocked)||1)),bestCombo:Math.max(0,Number(g.bestCombo)||0),sound:g.sound!==false};
+}
+function parseAuthorPart(part){
+  const m=part.match(/^\s*\[([^\]]+)\]\s*(.+?)\s*$/);
+  const dynasty=m?m[1]:'';
+  const name=(m?m[2]:part).trim();
+  if(!name||/^(识字|课文|园地)/.test(name))return '';
+  if(name==='乐府'||name==='民歌')return dynasty+name;
+  return name;
+}
+const authorParts=i=>(P[i][1]||'').split(' · ')[0].split(' / ').map(parseAuthorPart).filter(Boolean);
+function gameItems(){
+  const out=[];
+  base().forEach(i=>{
+    const tags=authorParts(i);
+    if(tags.length===1){
+      out.push({key:String(i),i,title:P[i][0],sub:'',tag:tags[0],titleHTML:titleHTML(i)});
+    }else if(tags.length>1){
+      const title=P[i][0].replace(/（[^）]*）$/,'');
+      const lines=(P[i][2]||'').split('\n');
+      const sections=[];let cur=null;
+      lines.forEach(line=>{
+        if(line.startsWith('##')){
+          cur={tag:parseAuthorPart(line.slice(2).trim()),first:''};
+          sections.push(cur);
+        }else if(cur&&!cur.first&&line.trim()){
+          cur.first=line.trim();
+        }
+      });
+      sections.forEach((sec,k)=>{
+        if(!sec.tag)return;
+        const sub=sec.first.replace(/[，。！？；、\s]/g,'').slice(0,4);
+        out.push({key:i+'-'+k,i,title,sub,tag:sec.tag,titleHTML:rubyText(title,pyMap(PYT[i]))});
+      });
+    }
+  });
+  return out;
+}
+
+let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()};
 try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items) S=Object.assign(S,o)}}catch(e){storeOK=false}
+S.game=normalizeGame(S.game);
 // 旧版里手动加在正文中的朝代已移到作者栏，清掉这些覆盖
 function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
 tidy();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
 function normalize(o){
-  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}},o||{});
+  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()},o||{});
   ['items','log','custom','loc','notes'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
+  s.game=normalizeGame(s.game);
   return s;
 }
 
@@ -337,6 +418,7 @@ async function copyText(text){
 
 const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',copyMsg:'',copyOk:true,shareMsg:'',shareOk:true,shareURL:'',busy:false};
 let imp=null;
+let game=null,gameTimer=null,gameRecent=[],audioCtx=null;
 
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
@@ -427,7 +509,7 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement||nul
 const fsOn=()=>!!fsEl();
 function header(){
   return '<div class="top"><h1>背诵收获单</h1><div class="tabs">'+
-    [['today','今天'],['all','全部'],['parent','家长']].map(([k,t])=>'<button class="tab" data-act="tab" data-tab="'+k+'" aria-pressed="'+(ui.tab===k&&ui.open==null)+'">'+t+'</button>').join('')+
+    [['today','今天'],['all','全部'],['game','游戏'],['parent','家长']].map(([k,t])=>'<button class="tab" data-act="tab" data-tab="'+k+'" aria-pressed="'+(ui.tab===k&&ui.open==null)+'">'+t+'</button>').join('')+
     '<button class="fsbtn" data-act="fullscreen" title="全屏/退出全屏" aria-pressed="'+fsOn()+'">'+(fsOn()?'退出全屏':'全屏')+'</button>'+
     '</div></div>'+(storeOK?'':'<p class="note">这台设备现在不能保存进度，关掉页面后记录会丢。请换一个浏览器，或关闭无痕模式。</p>');
 }
@@ -476,6 +558,102 @@ function viewAll(){
     P.map((p,i)=>{const s=status(i);return '<button class="cell '+s+'" data-act="open" data-id="'+sid(i)+'"><span class="n num">'+(i+1)+' · '+esc(p[1])+'</span><span class="tt">'+esc(p[0])+'</span>'+(locText(i)?'<span class="n num">'+esc(locText(i))+'</span>':'')+(noteOf(i)?'<span class="nt">'+esc(noteOf(i))+'</span>':'')+'<span class="progrow">'+progHTML(i)+dueHTML(i)+'</span>'+'<span class="row" style="gap:6px"><span class="chip '+s+'">'+LABEL[s]+'</span></span>'+(s==='done'?'<span class="seal" aria-hidden="true">会</span>':'')+'</button>'}).join('')+
     '</div></div>';
 }
+/* ---------- 小游戏：诗名配作者 ---------- */
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
+const soundOK=()=>typeof window!=='undefined'&&(typeof window.AudioContext!=='undefined'||typeof window.webkitAudioContext!=='undefined');
+function clearGame(){clearTimeout(gameTimer);gameTimer=null;game=null;gameRecent=[]}
+function playGameSound(kind){
+  if(!S.game.sound||!soundOK())return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    if(audioCtx.state==='suspended'){const pr=audioCtx.resume();if(pr&&pr.catch)pr.catch(()=>{})}
+    const notes=kind==='ok'?[[660,.12,0],[880,.16,.09]]:kind==='bad'?[[180,.18,0]]:[[523,.15,0],[659,.15,.12],[784,.25,.24]];
+    notes.forEach(([freq,dur,off])=>{
+      const t=audioCtx.currentTime+off,o=audioCtx.createOscillator(),g=audioCtx.createGain();
+      o.type=kind==='bad'?'triangle':'sine';
+      o.frequency.value=freq;
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(.06,t+.01);
+      g.gain.exponentialRampToValueAtTime(.001,t+dur);
+      o.connect(g).connect(audioCtx.destination);
+      o.start(t);o.stop(t+dur+.02);
+    });
+  }catch(_){}
+}
+function newRound(level){
+  const byTag={};
+  gameItems().forEach(it=>{(byTag[it.tag]=byTag[it.tag]||[]).push(it)});
+  const tags=shuffle(Object.keys(byTag));
+  if(!tags.length){game=null;return}
+  const lv=GAME_LEVELS[level]||GAME_LEVELS[0];
+  const count=Math.min(lv.pairs,tags.length);
+  const pairs=tags.slice(0,count).map(tag=>{
+    const items=byTag[tag];
+    const fresh=items.filter(it=>!gameRecent.includes(it.key));
+    const pool=fresh.length?fresh:items;
+    return pool[Math.floor(Math.random()*pool.length)];
+  });
+  pairs.forEach(it=>gameRecent.push(it.key));
+  while(gameRecent.length>12)gameRecent.shift();
+  const keys=pairs.map((_,k)=>k);
+  game={level,pairs,left:shuffle([...keys]),right:shuffle([...keys]),sel:null,solved:[],wrong:[],mistakes:0,combo:0,maxCombo:0,lock:false,finished:false,stars:0,bestStars:0};
+}
+function startGameLevel(level){
+  if(level<0||level>=GAME_LEVELS.length||level+1>S.game.unlocked)return;
+  clearTimeout(gameTimer);gameTimer=null;
+  newRound(level);
+}
+function finishGame(){
+  const st=game.mistakes===0?3:game.mistakes<=2?2:1;
+  const prev=S.game.best[game.level];
+  const best=Math.max(prev,st);
+  game.stars=st;game.bestStars=best;game.finished=true;
+  S.game.best[game.level]=best;
+  S.game.unlocked=Math.max(S.game.unlocked,Math.min(3,game.level+2));
+  S.game.bestCombo=Math.max(S.game.bestCombo,game.maxCombo);
+  save();
+  playGameSound('win');
+}
+function gameCardHTML(side,pIdx){
+  const g=game,it=g.pairs[pIdx];
+  const solved=g.solved.includes(pIdx);
+  const sel=g.sel&&g.sel.side===side&&g.sel.pair===pIdx;
+  const bad=g.wrong.includes(pIdx);
+  const cls='gcard'+(sel?' sel':'')+(solved?' ok':'')+(bad?' bad':'');
+  const main=side==='title'?it.titleHTML:authorRuby(it.tag);
+  const sub=side==='title'&&it.sub?'<span class="gs">'+esc(it.sub)+'…</span>':'';
+  return '<button class="'+cls+'" data-act="gcard" data-side="'+side+'" data-pair="'+pIdx+'" '+(solved?'disabled':'')+'>'+main+sub+'</button>';
+}
+function viewGame(){
+  if(!game)newRound(Math.min(2,Math.max(0,S.game.unlocked-1)));
+  if(!game)return '<div class="panel"><h2>诗名配作者</h2><p class="muted">现在没有可配对的篇目。</p></div>';
+  const g=game,total=S.game.best.reduce((a,b)=>a+b,0);
+  const levels=GAME_LEVELS.map((l,i)=>{
+    const locked=i+1>S.game.unlocked;
+    const sub=locked?'未解锁':starText(S.game.best[i]);
+    return '<button class="lvl'+(g.level===i?' active':'')+'" data-act="gamelevel" data-level="'+i+'" aria-pressed="'+(g.level===i)+'" '+(locked?'disabled':'')+'>第'+(i+1)+'关 '+l.name+'<span class="s">'+sub+'</span></button>';
+  }).join('');
+  let result='';
+  if(g.finished){
+    const msg=g.mistakes===0?'一次都没错，太厉害了！':g.mistakes<=2?'只错了 '+g.mistakes+' 次，很棒！':'全部配完啦，再试一次会更快！';
+    const best=g.bestStars>g.stars?'<span class="small">本关最佳 '+starText(g.bestStars)+'</span>':'';
+    const next=g.level<GAME_LEVELS.length-1?'<button class="btn sm" data-act="gamelevel" data-level="'+(g.level+1)+'">下一关</button>':'';
+    result='<div class="result"><div class="bigstar">'+starText(g.stars)+'</div><b>第'+(g.level+1)+'关完成！</b><span class="small">'+msg+'</span>'+best+'<div class="row" style="justify-content:center">'+next+'<button class="btn sm ghost" data-act="gamenew">再玩一次</button></div></div>';
+  }
+  const combo=g.combo>=2?'<span class="chip combo">连对 x'+g.combo+'</span>':'';
+  const bestCombo=S.game.bestCombo?'<span class="small">最佳连对 x'+S.game.bestCombo+'</span>':'';
+  const soundBtn=soundOK()?'<button class="soundbtn" data-act="gamesound" aria-pressed="'+S.game.sound+'">声音：'+(S.game.sound?'开':'关')+'</button>':'';
+  return '<div class="panel">'+
+    '<div class="row"><h2 class="grow">诗名配作者</h2><span class="starcount" aria-label="最佳星星 '+total+' / 9">★ '+total+' / 9</span></div>'+
+    '<div class="levels">'+levels+'</div>'+
+    '<div class="row"><span class="muted small grow">先点一首诗，再点它的作者 / 出处。配对成功会变绿。</span>'+soundBtn+'</div>'+
+    '<div class="status"><span>已配对 <b class="num">'+g.solved.length+'</b> / '+g.pairs.length+'</span>'+combo+bestCombo+'</div>'+
+    result+
+    '<div class="gamegrid"><div class="gamecol"><div class="ghead">诗名</div>'+g.left.map(p=>gameCardHTML('title',p)).join('')+'</div><div class="gamecol"><div class="ghead">作者 / 出处</div>'+g.right.map(p=>gameCardHTML('author',p)).join('')+'</div></div>'+
+    '<div class="row"><button class="btn sm ghost" data-act="gamenew">换一组</button><span class="muted small">配对成功后自动记录最佳成绩</span></div>'+
+    '</div>';
+}
 function viewParent(){
   let h='<div class="panel"><h2>计划是怎么排的</h2><ul class="how">'+
     '<li>共 4 周。前 3 周每天学 1–3 首新的，第 4 周只复习、查漏补缺。</li>'+
@@ -497,7 +675,7 @@ function viewParent(){
     (ui.shareURL?'<textarea class="code" id="share-out" readonly>'+esc(ui.shareURL)+'</textarea>':'')+
     '<p class="muted small">把链接发到另一台设备，打开后确认即可恢复。数据在网址的 # 后面，不会发送给服务器。</p>'+
     '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
-    '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录，回到第一步重新标记。</p><div class="row">'+
+    '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录（包括游戏星星），回到第一步重新标记。</p><div class="row">'+
     (ui.confirmReset?'<button class="btn sm warn" data-act="reset2">确定清空</button><button class="btn sm ghost" data-act="reset0">不清了</button>':'<button class="btn sm ghost" data-act="reset1">清空记录</button>')+'</div></div>';
   return h;
 }
@@ -541,7 +719,7 @@ function render(){
   const app=document.getElementById('app');
   if(imp){app.innerHTML=viewImport();return}
   if(!S.start){app.innerHTML=viewSetup();return}
-  app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='parent'?viewParent():viewToday());
+  app.innerHTML=header()+(ui.open!=null?viewPractice():ui.tab==='all'?viewAll():ui.tab==='game'?viewGame():ui.tab==='parent'?viewParent():viewToday());
 }
 function openItem(i,fromQueue){ui.open=i;ui.fromQueue=fromQueue;ui.editing=false;ui.toast='';ui.mode=S.items[i].learned?'hide':'full';render();window.scrollTo(0,0)}
 // 评完分后的过场卡：让“换到下一首”这件事看得见
@@ -623,17 +801,46 @@ document.getElementById('app').addEventListener('click',e=>{
       ui.shareOk=ok;render();snack(ok?'已复制同步链接':'请手动复制链接');
     }).catch(e=>{ui.shareMsg='生成失败：'+((e&&e.message)||e);ui.shareOk=false;render()});
     return}
+  else if(a==='gcard'){
+    if(game&&!game.lock&&!game.finished){
+      const p=+el.dataset.pair,side=el.dataset.side;
+      if(!game.solved.includes(p)){
+        if(!game.sel||game.sel.side===side){
+          game.sel=(game.sel&&game.sel.side===side&&game.sel.pair===p)?null:{side,pair:p};
+        }else if(game.sel.pair===p){
+          game.solved.push(p);
+          game.combo++;
+          game.maxCombo=Math.max(game.maxCombo,game.combo);
+          game.sel=null;
+          playGameSound('ok');
+          if(game.solved.length===game.pairs.length)finishGame();
+        }else{
+          game.mistakes++;
+          game.combo=0;
+          game.wrong=[game.sel.pair,p];
+          game.sel=null;
+          game.lock=true;
+          playGameSound('bad');
+          clearTimeout(gameTimer);
+          gameTimer=setTimeout(()=>{if(game){game.lock=false;game.wrong=[];render()}},450);
+        }
+      }
+    }
+  }
+  else if(a==='gamelevel'){startGameLevel(+el.dataset.level)}
+  else if(a==='gamenew'){if(game)startGameLevel(game.level)}
+  else if(a==='gamesound'){S.game.sound=!S.game.sound;save()}
   else if(a==='importOK'&&imp&&imp.status==='ready'){
     S=normalize(imp.data);
-    tidy();save();imp=null;clearHash();
+    tidy();save();imp=null;clearHash();clearGame();
     ui.tab='today';ui.open=null;ui.extra=0;ui.confirmReset=false;
     ui.copyMsg='';ui.msg='';ui.shareMsg='';ui.shareURL='';ui.toast='已从同步链接恢复';
   }
   else if(a==='importCancel'){imp=null;clearHash()}
-  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=normalize(o);tidy();save();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
+  else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=normalize(o);tidy();save();clearGame();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
   else if(a==='reset1'){ui.confirmReset=true}
   else if(a==='reset0'){ui.confirmReset=false}
-  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};save();ui.confirmReset=false;ui.open=null;ui.tab='today'}
+  else if(a==='reset2'){S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},game:defaultGame()};save();clearGame();ui.confirmReset=false;ui.open=null;ui.tab='today'}
   render();
 });
 document.getElementById('app').addEventListener('input',e=>{
