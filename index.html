@@ -130,6 +130,7 @@ h2{font-size:20px;font-weight:700}
 .gamecol{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ghead{text-align:center;font-size:14px;font-weight:700;color:var(--muted);letter-spacing:1px}
 .gcard{position:relative;width:100%;min-height:64px;padding:8px 12px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);font-family:var(--kai);font-size:23px;font-weight:700;line-height:1.3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;overflow-wrap:anywhere}
+.gcard .gt{display:block;max-width:100%}
 .gcard .gs{font-family:var(--ui);font-size:13px;font-weight:400;color:var(--muted);line-height:1.2}
 .gcard.sel{border-color:var(--brand);background:var(--brand-soft)}
 .gcard.ok{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);cursor:default;animation:gpop .25s}
@@ -744,7 +745,7 @@ function gameCardHTML(side,pIdx){
   const cls='gcard'+(sel?' sel':'')+(solved?' ok':'')+(bad?' bad':'');
   const main=side==='title'?it.titleHTML:authorRuby(it.tag);
   const sub=side==='title'&&it.sub?'<span class="gs">'+esc(it.sub)+'…</span>':'';
-  return '<button class="'+cls+'" data-act="gcard" data-side="'+side+'" data-pair="'+pIdx+'" '+(solved?'disabled':'')+'>'+main+sub+'</button>';
+  return '<button class="'+cls+'" data-act="gcard" data-side="'+side+'" data-pair="'+pIdx+'" '+(solved?'disabled':'')+'><span class="gt">'+main+'</span>'+sub+'</button>';
 }
 function viewPairGame(){
   const st=S.games.pair;
