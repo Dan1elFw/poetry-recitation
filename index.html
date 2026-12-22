@@ -335,6 +335,8 @@ const authorHTML=(i,mode)=>{
 // 内置的课本页码（在背诵页可以随时改）
 const DEF_LOC={12:{b:'课本',p:'84'}};
 const KEY='recite-sheet-v1', INT=[1,2,4,7,14], TOTAL_DAYS=28, NEW_DAYS=21, REVIEW_CAP=8;
+const REVIEW_MIN_CHOICES=[4,6,8];
+function normalizeReviewMin(v){const n=Number(v);return REVIEW_MIN_CHOICES.includes(n)?n:6}
 const sid=i=>(P[i][3]&&P[i][3].al!=null)?P[i][3].al:i;
 const base=()=>P.map((_,i)=>i).filter(i=>sid(i)===i);
 
@@ -404,10 +406,12 @@ function gameItems(){
   return out;
 }
 
-let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{}};
+let storeOK=true, S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},reviewMin:6};
 let stored=null;
 try{const r=localStorage.getItem(KEY); if(r){const o=JSON.parse(r); if(o&&o.items){S=Object.assign(S,o);stored=o}}}catch(e){storeOK=false}
 S.games=normalizeGames(stored&&stored.games,stored&&stored.game);
+S.reviewMin=normalizeReviewMin(S.reviewMin);
+seedLast(S);
 delete S.game;
 // 旧版里手动加在正文中的朝代已移到作者栏，清掉这些覆盖
 function tidy(){for(const k in S.custom){if(/\[唐\]/.test(S.custom[k])||S.custom[k]===P[k][2])delete S.custom[k]}}
@@ -415,11 +419,21 @@ tidy();
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storeOK=true}catch(e){storeOK=false}}
 function normalize(o){
   const src=o||{};
-  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},games:defaultGames()},src);
+  const s=Object.assign({v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},reviewMin:6,games:defaultGames()},src);
   ['items','log','custom','loc','notes'].forEach(k=>{if(!s[k]||typeof s[k]!=='object')s[k]={}});
+  s.reviewMin=normalizeReviewMin(s.reviewMin);
   s.games=normalizeGames(src.games,src.game);
+  seedLast(s);
   delete s.game;
   return s;
+}
+function seedLast(s){
+  if(!s||!s.items||!s.log)return;
+  const latest={};
+  for(const d in s.log)(s.log[d]||[]).forEach(e=>{
+    if(e&&e.id!=null){const k=String(e.id);if(!latest[k]||d>latest[k])latest[k]=d}
+  });
+  for(const k in s.items){const it=s.items[k];if(it&&it.learned&&!it.last&&latest[k])it.last=latest[k]}
 }
 
 /* ---------- 同步链接：数据只放在 # 片段里，浏览器不会把它发给服务器 ---------- */
@@ -495,13 +509,30 @@ function begin(){
 function queue(){
   const t=today(),log=S.log[t]||[];
   const rd=log.filter(e=>e.k==='r').length, nd=log.filter(e=>e.k==='n').length;
+  const xd=log.filter(e=>e.k==='x').length;
+  const doneIds=new Set(log.map(e=>e.id));
   const due=base().filter(i=>S.items[i].learned&&S.items[i].due<=t)
     .sort((a,b)=>S.items[a].due<S.items[b].due?-1:S.items[a].due>S.items[b].due?1:a-b);
   const un=base().filter(i=>!S.items[i].learned);
   const left=NEW_DAYS-diff(S.start,t);
   const target=(un.length+nd)?Math.min(3,Math.max(1,Math.ceil((un.length+nd)/Math.max(1,left)))):0;
   const rcap=Math.max(0,REVIEW_CAP+ui.extra*3-rd), ncap=Math.max(0,target+ui.extra-nd);
-  return {rev:due.slice(0,rcap),neu:un.slice(0,ncap),more:Math.max(0,due.length-rcap),unLeft:un.length,doneToday:log.length};
+  const rev=due.slice(0,rcap), neu=un.slice(0,ncap);
+  const totalDue=due.length+rd;
+  const baseReview=Math.max(S.reviewMin||6,Math.min(totalDue,REVIEW_CAP));
+  const need=Math.max(0,baseReview+ui.extra*3-(rd+xd+rev.length));
+  const dueSet=new Set(due);
+  const fill=need?base().filter(i=>{
+    const it=S.items[i];
+    return it.learned&&!dueSet.has(i)&&!doneIds.has(i);
+  }).sort((a,b)=>{
+    const la=S.items[a].last||'',lb=S.items[b].last||'';
+    if(la!==lb)return la<lb?-1:1;
+    const da=S.items[a].due||'',db=S.items[b].due||'';
+    if(da!==db)return da<db?-1:1;
+    return a-b;
+  }).slice(0,need):[];
+  return {rev,neu,fill,more:Math.max(0,due.length-rcap),unLeft:un.length,doneToday:log.length};
 }
 function rate(i,r){
   const t=today(),it=S.items[i];let k,msg;
@@ -513,7 +544,7 @@ function rate(i,r){
       else msg='真棒！';
     }else{if(r==='bad')it.stage=0;it.due=addD(t,1);msg='没关系，明天再背一次。'}
   }
-  (S.log[t]=S.log[t]||[]).push({id:i,r,k});save();return msg;
+  (S.log[t]=S.log[t]||[]).push({id:i,r,k});it.last=t;save();return msg;
 }
 
 /* ---------- views ---------- */
@@ -573,13 +604,14 @@ function viewToday(){
       h+='<span class="day num'+(on?' on':'')+(dt===t?' now':'')+(!on&&dt<t?' miss':'')+'">'+(n+1)+'</span>'}}
   h+='</div><p class="muted small">背过的那天会涂上颜色。哪天没背也没关系，计划会自己往后排。</p></div>';
 
-  const list=[...q.rev.map(i=>[i,'复习']),...q.neu.map(i=>[i,'新学'])];
+  const list=[...q.rev.map(i=>[i,'复习']),...q.neu.map(i=>[i,'新学']),...q.fill.map(i=>[i,'巩固'])];
   h+='<div class="panel">';
   if(ui.toast)h+='<p class="toast">'+esc(ui.toast)+'</p>';
   if(list.length){
     h+='<div class="row"><h2 class="grow">今天要背 <span class="num">'+list.length+'</span> 首</h2>'+(q.doneToday?'<span class="muted small">今天已经背了 '+q.doneToday+' 首</span>':'')+'</div><div class="tasks">'+
-      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span>'+(locText(i)?'<span class="muted small num">'+esc(locText(i))+'</span>':'')+'<span class="chip '+(k==='新学'?'neu':'learn')+'">'+k+'</span>'+(noteOf(i)?'<span class="nt">备注：'+esc(noteOf(i))+'</span>':'')+'</button>').join('')+
-      '</div><button class="btn" data-act="open" data-q="1" data-id="'+list[0][0]+'">开始背</button>';
+      list.map(([i,k])=>'<button class="task" data-act="open" data-q="1" data-id="'+i+'"><span class="tt">'+esc(P[i][0])+'</span>'+(locText(i)?'<span class="muted small num">'+esc(locText(i))+'</span>':'')+'<span class="chip '+(k==='新学'?'neu':k==='复习'?'learn':'')+'">'+k+'</span>'+(noteOf(i)?'<span class="nt">备注：'+esc(noteOf(i))+'</span>':'')+'</button>').join('')+
+      '</div><div class="row"><button class="btn" data-act="open" data-q="1" data-id="'+list[0][0]+'">开始背</button><button class="btn sm ghost" data-act="extra">再多背几首</button></div>';
+    if(q.fill.length)h+='<p class="muted small">其中 '+q.fill.length+' 首是巩固复习，由最久没复习的篇目补上。</p>';
     if(q.more)h+='<p class="muted small">还有 '+q.more+' 首排在后面，明天再复习。</p>';
   }else{
     h+='<h2>'+(q.doneToday?'今天的任务完成了！':'今天没有要背的')+'</h2><p class="muted">'+(q.doneToday?'今天背了 '+q.doneToday+' 首。':'')+(q.more||q.unLeft?'还想背的话，可以再加几首。':'也可以去“全部”里挑一首练一练。')+'</p>';
@@ -846,6 +878,8 @@ function viewParent(){
     '<p class="muted small">把链接发到另一台设备，打开后确认即可恢复。数据在网址的 # 后面，不会发送给服务器。</p>'+
     '<textarea class="code" id="backup-in" placeholder="要恢复时，把备份码粘贴到这里"></textarea><div class="row"><button class="btn sm ghost" data-act="restore">用备份码恢复</button>'+(ui.msg?'<span class="small">'+esc(ui.msg)+'</span>':'')+'</div></div>'+
     '<div class="panel"><div class="row"><div class="grow"><h2>小游戏</h2><p class="muted small">关闭后顶栏的“游戏”入口会隐藏，游戏成绩会保留。</p></div><button class="btn sm ghost" data-act="gametoggle" aria-pressed="'+S.games.enabled+'">'+(S.games.enabled?'已开启':'已关闭')+'</button></div></div>'+
+    '<div class="panel"><h2>每日最少复习</h2><p class="muted small">背完后每天至少安排几首复习。到期复习不够时，会从最久没复习的篇目里补“巩固”。</p><div class="seg">'+
+    REVIEW_MIN_CHOICES.map(v=>'<button data-act="reviewmin" data-v="'+v+'" aria-pressed="'+(S.reviewMin===v)+'">'+v+' 首</button>').join('')+'</div></div>'+
     '<div class="panel"><h2>重新开始</h2><p class="muted small">清空所有记录（包括游戏星星），回到第一步重新标记。</p><div class="row">'+
     (ui.confirmReset?'<button class="btn sm warn" data-act="reset2">确定清空</button><button class="btn sm ghost" data-act="reset0">不清了</button>':'<button class="btn sm ghost" data-act="reset1">清空记录</button>')+'</div></div>';
   return h;
@@ -938,9 +972,9 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(a==='saveEdit'){const v=document.getElementById('edit-text').value.trim();if(v&&v!==(P[ui.open][2]||''))S.custom[ui.open]=v;else delete S.custom[ui.open];save();ui.editing=false}
   else if(a==='rate'){
     const r=el.dataset.r,msg=rate(ui.open,r),fromQ=ui.fromQueue;
-    const q=fromQ?queue():null,nx=(fromQ&&q)?[...q.rev,...q.neu][0]:null;
+    const q=fromQ?queue():null,nx=(fromQ&&q)?[...q.rev,...q.neu,...q.fill][0]:null;
     let line='';
-    if(nx!=null)line='<div class="nxt"><small>下一首 · 今天还剩 '+(q.rev.length+q.neu.length)+' 首</small>'+esc(P[nx][0])+'</div>';
+    if(nx!=null)line='<div class="nxt"><small>下一首 · 今天还剩 '+(q.rev.length+q.neu.length+q.fill.length)+' 首</small>'+esc(P[nx][0])+'</div>';
     else if(fromQ)line='<div class="nxt"><small>今天</small>任务完成啦</div>';
     showFlash(r,msg,line);
     ui.busy=true;
@@ -1036,6 +1070,7 @@ document.getElementById('app').addEventListener('click',e=>{
     if(!S.games.enabled){clearGame();if(ui.tab==='game')ui.tab='today';}
     save();
   }
+  else if(a==='reviewmin'){S.reviewMin=normalizeReviewMin(+el.dataset.v);save()}
   else if(a==='importOK'&&imp&&imp.status==='ready'){
     S=normalize(imp.data);
     tidy();save();imp=null;clearHash();clearGame();
@@ -1046,7 +1081,7 @@ document.getElementById('app').addEventListener('click',e=>{
   else if(a==='restore'){try{const o=JSON.parse(document.getElementById('backup-in').value);if(!o||!o.items||!o.start)throw 0;S=normalize(o);tidy();save();clearGame();ui.msg="已恢复"}catch(_){ui.msg='备份码不对，请重新粘贴完整的备份码'}}
   else if(a==='reset1'){ui.confirmReset=true}
   else if(a==='reset0'){ui.confirmReset=false}
-  else if(a==='reset2'){const g=defaultGames();g.enabled=S.games.enabled;g.sound=S.games.sound;S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},games:g};save();clearGame();ui.confirmReset=false;ui.open=null;ui.tab='today'}
+  else if(a==='reset2'){const g=defaultGames();g.enabled=S.games.enabled;g.sound=S.games.sound;S={v:1,start:null,items:{},log:{},custom:{},loc:{},notes:{},reviewMin:S.reviewMin,games:g};save();clearGame();ui.confirmReset=false;ui.open=null;ui.tab='today'}
   render();
 });
 document.getElementById('app').addEventListener('input',e=>{
