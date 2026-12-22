@@ -478,7 +478,7 @@ async function copyText(text){
 
 const ui={tab:'today',open:null,mode:'full',fromQueue:false,editing:false,extra:0,confirmReset:false,toast:'',msg:'',copyMsg:'',copyOk:true,shareMsg:'',shareOk:true,shareURL:'',busy:false};
 let imp=null;
-let game=null,gameTimer=null,gameRecent=[],audioCtx=null,gameMode='pair';
+let game=null,gameTimer=null,gameRecent=[],audioCtx=null,gameMode='pair',pairTagQueue=[],chainSeqQueue=[];
 
 const ds=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ds(new Date());
@@ -643,7 +643,7 @@ function viewAll(){
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const starText=n=>'★'.repeat(n)+'☆'.repeat(3-n);
 const soundOK=()=>typeof window!=='undefined'&&(typeof window.AudioContext!=='undefined'||typeof window.webkitAudioContext!=='undefined');
-function clearGame(){clearTimeout(gameTimer);gameTimer=null;game=null;gameRecent=[]}
+function clearGame(){clearTimeout(gameTimer);gameTimer=null;game=null;gameRecent=[];pairTagQueue=[];chainSeqQueue=[]}
 function playGameSound(kind){
   if(!S.games.sound||!soundOK())return;
   try{
@@ -665,11 +665,15 @@ function playGameSound(kind){
 function newPairRound(level){
   const byTag={};
   gameItems().forEach(it=>{(byTag[it.tag]=byTag[it.tag]||[]).push(it)});
-  const tags=shuffle(Object.keys(byTag));
-  if(!tags.length){game=null;return}
+  const allTags=Object.keys(byTag);
+  if(!allTags.length){game=null;return}
   const lv=GAME_LEVELS[level]||GAME_LEVELS[0];
-  const count=Math.min(lv.pairs,tags.length);
-  const pairs=tags.slice(0,count).map(tag=>{
+  const count=Math.min(lv.pairs,allTags.length);
+  if(pairTagQueue.length<count){
+    pairTagQueue=pairTagQueue.concat(shuffle(allTags.filter(t=>!pairTagQueue.includes(t))));
+  }
+  const tags=pairTagQueue.splice(0,count);
+  const pairs=tags.map(tag=>{
     const items=byTag[tag];
     const fresh=items.filter(it=>!gameRecent.includes(it.key));
     const pool=fresh.length?fresh:items;
@@ -735,9 +739,19 @@ function newChainRound(level){
   const {qs,allLines}=chainQuestions();
   if(!qs.length){game=null;return}
   const lv=CHAIN_LEVELS[level]||CHAIN_LEVELS[0];
-  const fresh=qs.filter(x=>!gameRecent.includes('c:'+x.key));
-  const source=fresh.length>=lv.n?fresh:qs;
-  const chosen=shuffle([...source]).slice(0,Math.min(lv.n,source.length));
+  const bySeq={};
+  qs.forEach(x=>{(bySeq[x.seq.key]=bySeq[x.seq.key]||[]).push(x)});
+  const allSeqs=Object.keys(bySeq);
+  const count=Math.min(lv.n,allSeqs.length);
+  if(chainSeqQueue.length<count){
+    chainSeqQueue=chainSeqQueue.concat(shuffle(allSeqs.filter(k=>!chainSeqQueue.includes(k))));
+  }
+  const chosen=chainSeqQueue.splice(0,count).map(sk=>{
+    const list=bySeq[sk];
+    const fresh=list.filter(x=>!gameRecent.includes('c:'+x.key));
+    const pool=fresh.length?fresh:list;
+    return pool[Math.floor(Math.random()*pool.length)];
+  });
   chosen.forEach(x=>gameRecent.push('c:'+x.key));
   while(gameRecent.length>12)gameRecent.shift();
   const questions=chosen.map(x=>{
@@ -1060,7 +1074,7 @@ document.getElementById('app').addEventListener('click',e=>{
   }
   else if(a==='gamemode'){
     const m=el.dataset.mode;
-    if(m!==gameMode){gameMode=m;clearGame();}
+    if(m!==gameMode){gameMode=m;clearTimeout(gameTimer);gameTimer=null;game=null;gameRecent=[];}
   }
   else if(a==='gamelevel'){startGameLevel(+el.dataset.level)}
   else if(a==='gamenew'){if(game)startGameLevel(game.level)}
